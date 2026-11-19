@@ -18,9 +18,11 @@ class Multipole(Element):
     :param length: Length in meters. Zero length selects a thin integrated kick,
         supported without radiation or fringe fields.
     :param polynom_a: Skew coefficients (A_n) in 1/m^(n+1) for finite length,
-        or integrated coefficients in 1/m^n for zero length.
+        or integrated coefficients in 1/m^n for zero length. Thin elements support
+        shape (..., max_order + 1), with leading batch dimensions.
     :param polynom_b: Normal coefficients (B_n) in 1/m^(n+1) for finite length,
-        or integrated coefficients in 1/m^n for zero length.
+        or integrated coefficients in 1/m^n for zero length. Thin elements support
+        shape (..., max_order + 1), with leading batch dimensions.
     :param max_order: Maximum order of the multipole field.
     :param misalignment: Misalignment vector of the element in x- and y-directions.
     :param tilt: Tilt angle of the element in x-y plane [rad].
@@ -77,28 +79,30 @@ class Multipole(Element):
             polynom_a = torch.zeros(max_order + 1, **factory_kwargs)
         else:
             polynom_a = torch.as_tensor(polynom_a, **factory_kwargs)
-            if polynom_a.size(0) <= max_order:
+            if polynom_a.size(-1) <= max_order:
                 # Pad with zeros if needed
                 padding = torch.zeros(
-                    max_order + 1 - polynom_a.size(0), **factory_kwargs
+                    (*polynom_a.shape[:-1], max_order + 1 - polynom_a.size(-1)),
+                    **factory_kwargs,
                 )
-                polynom_a = torch.cat([polynom_a, padding])
+                polynom_a = torch.cat([polynom_a, padding], dim=-1)
             else:
-                polynom_a = polynom_a[: max_order + 1]
+                polynom_a = polynom_a[..., : max_order + 1]
 
         if polynom_b is None:
             # Initialize to zeros with size max_order+1
             polynom_b = torch.zeros(max_order + 1, **factory_kwargs)
         else:
             polynom_b = torch.as_tensor(polynom_b, **factory_kwargs)
-            if polynom_b.size(0) <= max_order:
+            if polynom_b.size(-1) <= max_order:
                 # Pad with zeros if needed
                 padding = torch.zeros(
-                    max_order + 1 - polynom_b.size(0), **factory_kwargs
+                    (*polynom_b.shape[:-1], max_order + 1 - polynom_b.size(-1)),
+                    **factory_kwargs,
                 )
-                polynom_b = torch.cat([polynom_b, padding])
+                polynom_b = torch.cat([polynom_b, padding], dim=-1)
             else:
-                polynom_b = polynom_b[: max_order + 1]
+                polynom_b = polynom_b[..., : max_order + 1]
 
         self.register_buffer_or_parameter("polynom_a", polynom_a)
         self.register_buffer_or_parameter("polynom_b", polynom_b)
@@ -173,9 +177,9 @@ class Multipole(Element):
 
     def _track_thin(self, incoming: ParticleBeam) -> ParticleBeam:
         """Apply an integrated kick while preserving position and the input beam."""
-        cosine, sine = self.tilt.cos(), self.tilt.sin()
-        x = incoming.x - self.misalignment[..., 0]
-        y = incoming.y - self.misalignment[..., 1]
+        cosine, sine = self.tilt.cos().unsqueeze(-1), self.tilt.sin().unsqueeze(-1)
+        x = incoming.x - self.misalignment[..., 0, None]
+        y = incoming.y - self.misalignment[..., 1, None]
         real, imaginary = self._multipole_field(
             cosine * x + sine * y, -sine * x + cosine * y
         )
@@ -183,7 +187,7 @@ class Multipole(Element):
         py = incoming.py - sine * real + cosine * imaginary
         return ParticleBeam(
             particles=torch.stack(
-                (
+                torch.broadcast_tensors(
                     incoming.x,
                     px,
                     incoming.y,
@@ -570,12 +574,16 @@ class Multipole(Element):
         self, x: torch.Tensor, y: torch.Tensor
     ) -> tuple[torch.Tensor, torch.Tensor]:
         """Evaluate the normal and skew field polynomials using Horner's method."""
-        real = self.polynom_b[self.max_order].expand_as(x)
-        imaginary = self.polynom_a[self.max_order].expand_as(y)
+        real, imaginary, x, y = torch.broadcast_tensors(
+            self.polynom_b[..., self.max_order, None],
+            self.polynom_a[..., self.max_order, None],
+            x,
+            y,
+        )
         for order in range(self.max_order - 1, -1, -1):
             real, imaginary = (
-                real * x - imaginary * y + self.polynom_b[order],
-                imaginary * x + real * y + self.polynom_a[order],
+                real * x - imaginary * y + self.polynom_b[..., order, None],
+                imaginary * x + real * y + self.polynom_a[..., order, None],
             )
         return real, imaginary
 

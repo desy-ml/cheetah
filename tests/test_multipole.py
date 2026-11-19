@@ -94,3 +94,51 @@ def test_thin_multipole_lattice_json_and_split(tmp_path):
     torch.testing.assert_close(
         slices[0].track(beam).particles, element.track(beam).particles
     )
+
+
+@pytest.mark.parametrize("batch_size", [1, 3])
+@pytest.mark.parametrize("batched_beam", [False, True])
+def test_thin_multipole_batches_match_scalar_tracking(batch_size, batched_beam):
+    """Batch coefficients and alignment without mixing polynomial or particle axes."""
+    beam = make_beam()
+    beam.particles = beam.particles.repeat(4, 1)
+    if batched_beam:
+        beam.particles = beam.particles.repeat(batch_size, 1, 1)
+        beam.particles[..., 0] *= torch.arange(1, batch_size + 1)[:, None]
+    normal = torch.tensor([[0.01, 0.05]], dtype=torch.float64).repeat(batch_size, 1)
+    normal[:, 1] *= torch.arange(1, batch_size + 1)
+    normal.requires_grad_()
+    skew = torch.tensor([[0.02, -0.07]], dtype=torch.float64).repeat(batch_size, 1)
+    tilt = torch.linspace(0.0, 0.3, batch_size, dtype=torch.float64)
+    offset = torch.full((batch_size, 2), 1e-4, dtype=torch.float64)
+    element = cheetah.Multipole(
+        length=torch.tensor(0.0),
+        polynom_b=normal,
+        polynom_a=skew,
+        tilt=tilt,
+        misalignment=offset,
+        dtype=torch.float64,
+    )
+    original = beam.particles.clone()
+    actual = element.track(beam).particles
+    expected = []
+    for index in range(batch_size):
+        single_beam = make_beam()
+        single_beam.particles = original[index] if batched_beam else original
+        single = cheetah.Multipole(
+            length=torch.tensor(0.0),
+            polynom_b=normal[index],
+            polynom_a=skew[index],
+            tilt=tilt[index],
+            misalignment=offset[index],
+            dtype=torch.float64,
+        )
+        expected.append(single.track(single_beam).particles)
+    expected = torch.stack(expected)
+    assert actual.shape == (batch_size, 4, 7)
+    torch.testing.assert_close(actual, expected)
+    torch.testing.assert_close(beam.particles, original)
+    torch.testing.assert_close(
+        torch.autograd.grad(actual.square().sum(), normal)[0],
+        torch.autograd.grad(expected.square().sum(), normal)[0],
+    )

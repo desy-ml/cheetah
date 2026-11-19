@@ -21,6 +21,7 @@
 - Fix NX Tables converter creating 1D drift lengths instead of scalar tensors (see #713) (@jank324)
 - Fix `dtype` and `device` of default attributes in Bmad, Elegant, and Ocelot imports. (see #698) (@Hespe)
 - Enable `Multipole` tracking and zero-length integrated kicks while preserving input beams and longitudinal positions
+- Fix batched coefficients and coordinate broadcasting in thin `Multipole` tracking
 
 ### 🐆 Other
 
