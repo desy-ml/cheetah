@@ -142,3 +142,43 @@ def test_thin_multipole_batches_match_scalar_tracking(batch_size, batched_beam):
         torch.autograd.grad(actual.square().sum(), normal)[0],
         torch.autograd.grad(expected.square().sum(), normal)[0],
     )
+
+
+@pytest.mark.parametrize("method", ["symplectic4", "symplectic4_rad"])
+@pytest.mark.parametrize("batched_particles", [False, True])
+def test_finite_multipole_length_and_energy_batches(method, batched_particles):
+    """Broadcast length and energy independently without mixing particle axes."""
+    beam = make_beam()
+    beam.particles = beam.particles.repeat(4, 1)
+    beam.energy = torch.tensor([6e6, 14e9], dtype=torch.float64)
+    if batched_particles:
+        beam.particles = beam.particles.repeat(2, 1, 1)
+        beam.particles[1, :, 0] *= 2.0
+    before = beam.particles.clone()
+    lengths = torch.tensor([[0.1], [0.2], [0.3]], dtype=torch.float64)
+    element = cheetah.Multipole(
+        length=lengths,
+        polynom_a=torch.tensor([0.0, -0.075], dtype=torch.float64),
+        polynom_b=torch.tensor([0.0, 0.05], dtype=torch.float64),
+        num_steps=4,
+        tracking_method=method,
+        dtype=torch.float64,
+    )
+    actual = element.track(beam)
+    assert actual.particles.shape == (3, 2, 4, 7)
+    for length_index, length in enumerate(lengths[:, 0]):
+        for energy_index, energy in enumerate(beam.energy):
+            single_beam = make_beam()
+            single_beam.particles = (
+                before[energy_index] if batched_particles else before
+            )
+            single_beam.energy = energy
+            single_element = element.clone()
+            single_element.length = length
+            expected = single_element.track(single_beam)
+            torch.testing.assert_close(
+                actual.particles[length_index, energy_index], expected.particles
+            )
+    torch.testing.assert_close(beam.particles, before)
+    torch.testing.assert_close(actual.energy, beam.energy)
+    torch.testing.assert_close(actual.s, beam.s + lengths)

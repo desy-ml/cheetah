@@ -16,7 +16,8 @@ class Multipole(Element):
     Multipole magnet in a particle accelerator.
 
     :param length: Length in meters. Zero length selects a thin integrated kick,
-        supported without radiation or fringe fields.
+        supported without radiation or fringe fields. Finite lengths broadcast
+        with the incoming particle and reference-energy batch dimensions.
     :param polynom_a: Skew coefficients (A_n) in 1/m^(n+1) for finite length,
         or integrated coefficients in 1/m^n for zero length. Thin elements support
         shape (..., max_order + 1), with leading batch dimensions.
@@ -205,6 +206,25 @@ class Multipole(Element):
             species=incoming.species,
         )
 
+    def _broadcast_tracking_coordinates(
+        self, incoming: ParticleBeam
+    ) -> tuple[torch.Tensor, ...]:
+        """Clone coordinates into the full batch shape before in-place tracking."""
+        shape = torch.broadcast_shapes(
+            incoming.particles.shape[:-2], incoming.energy.shape, self.length.shape
+        ) + (incoming.num_particles,)
+        return tuple(
+            coordinate.expand(shape).clone()
+            for coordinate in (
+                incoming.x,
+                incoming.px,
+                incoming.y,
+                incoming.py,
+                incoming.tau,
+                incoming.p,
+            )
+        )
+
     def _track_symplectic4(self, incoming: ParticleBeam) -> ParticleBeam:
         """
         Track particles through the multipole element using the 4th order symplectic
@@ -220,12 +240,7 @@ class Multipole(Element):
         KICK2 = -1.702414383919314656
 
         # Get particle coordinates
-        x = incoming.x.clone()
-        px = incoming.px.clone()
-        y = incoming.y.clone()
-        py = incoming.py.clone()
-        tau = incoming.tau.clone()
-        delta = incoming.p.clone()
+        x, px, y, py, tau, delta = self._broadcast_tracking_coordinates(incoming)
 
         # Apply misalignment at entrance if needed
         if torch.any(self.misalignment != 0) or torch.any(self.tilt != 0):
@@ -250,7 +265,7 @@ class Multipole(Element):
                 self._apply_linear_quad_fringe_entrance(x, px, y, py, tau, delta, b2)
 
         # Prepare for tracking
-        SL = self.length / self.num_steps
+        SL = (self.length / self.num_steps).unsqueeze(-1)
         L1 = SL * DRIFT1
         L2 = SL * DRIFT2
         K1 = SL * KICK1
@@ -334,12 +349,7 @@ class Multipole(Element):
         KICK2 = -1.702414383919314656
 
         # Get particle coordinates
-        x = incoming.x.clone()
-        px = incoming.px.clone()
-        y = incoming.y.clone()
-        py = incoming.py.clone()
-        tau = incoming.tau.clone()
-        delta = incoming.p.clone()
+        x, px, y, py, tau, delta = self._broadcast_tracking_coordinates(incoming)
 
         # Apply misalignment at entrance if needed
         if torch.any(self.misalignment != 0) or torch.any(self.tilt != 0):
@@ -364,14 +374,14 @@ class Multipole(Element):
                 self._apply_linear_quad_fringe_entrance(x, px, y, py, tau, delta, b2)
 
         # Prepare for tracking
-        SL = self.length / self.num_steps
+        SL = (self.length / self.num_steps).unsqueeze(-1)
         L1 = SL * DRIFT1
         L2 = SL * DRIFT2
         K1 = SL * KICK1
         K2 = SL * KICK2
 
         # Get the beam energy (needed for radiation effects)
-        energy = incoming.energy
+        energy = incoming.energy.unsqueeze(-1)
 
         # Symplectic integration loop
         for _ in range(self.num_steps):
