@@ -20,6 +20,9 @@
 - Fix `sanitize_name` not being passed to all converted elements in `Segment.from_ocelot` (see #691) (@Hespe)
 - Fix NX Tables converter creating 1D drift lengths instead of scalar tensors (see #713) (@jank324)
 - Fix `dtype` and `device` of default attributes in Bmad, Elegant, and Ocelot imports. (see #698) (@Hespe)
+- Enable `Multipole` tracking and zero-length integrated kicks while preserving input beams and longitudinal positions
+- Fix batched coefficients and coordinate broadcasting in thin `Multipole` tracking
+- Fix finite-length `Multipole` tracking with independently batched lengths and beam energies
 
 ### 🐆 Other
 
@@ -32,6 +35,7 @@
 - Migrate package configuration from `setup.py` to `pyproject.toml` (see #716, #723) (@jank324, @Hespe, @cr-xu)
 - Add `all` optional dependencies extra and recommend it in developer setup instructions (see #723) (@jank324, @cr-xu, @Hespe)
 - Update pre-commit hook versions to latest releases (see #723) (@jank324, @cr-xu, @Hespe)
+- Add shared element test cases and consistency snapshots for thin and finite-length `Multipole` tracking
 
 ### 🌟 First Time Contributors
 

@@ -56,6 +56,34 @@ ELEMENT_SUBCLASSES_ARGS = {
         "default": {"length": torch.tensor(1.0), "angle": torch.tensor([1.0, -2.0])}
     },
     cheetah.Marker: {"default": {}},
+    cheetah.Multipole: {
+        "thin": {
+            "length": torch.tensor(0.0),
+            "polynom_a": torch.tensor([0.0, -0.075, 0.02]),
+            "polynom_b": torch.tensor([0.0, 0.05, -0.03]),
+            "max_order": 2,
+            "misalignment": torch.tensor([0.0001, -0.0002]),
+            "tilt": torch.tensor(0.42),
+        },
+        "symplectic4": {
+            "length": torch.tensor(0.2),
+            "polynom_a": torch.tensor([0.0, -0.075, 0.02]),
+            "polynom_b": torch.tensor([0.0, 0.05, -0.03]),
+            "max_order": 2,
+            "num_steps": 4,
+            "misalignment": torch.tensor([0.0001, -0.0002]),
+            "tracking_method": "symplectic4",
+        },
+        "symplectic4_rad": {
+            "length": torch.tensor(0.2),
+            "polynom_a": torch.tensor([0.0, -0.075, 0.02]),
+            "polynom_b": torch.tensor([0.0, 0.05, -0.03]),
+            "max_order": 2,
+            "num_steps": 4,
+            "misalignment": torch.tensor([0.0001, -0.0002]),
+            "tracking_method": "symplectic4_rad",
+        },
+    },
     cheetah.Patch: {
         "default": {},
         "with_offsets": {"position_offset": torch.tensor([1.0, -1.0, 0.5])},
