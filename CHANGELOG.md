@@ -10,7 +10,7 @@
 
 ### 🐆 Other
 
-- Remove `workflow_dispatch` trigger from PyPI publish workflow and omit `v` prefix from GitHub release titles (see #736) (@jank324, @Hespe )
+- Remove `workflow_dispatch` trigger from PyPI publish workflow and omit `v` prefix from GitHub release titles (see #736) (@jank324, @Hespe)
 
 ### 🌟 First Time Contributors
 
