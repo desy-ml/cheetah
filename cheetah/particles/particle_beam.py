@@ -1,6 +1,6 @@
 import itertools
 from pathlib import Path
-from typing import TYPE_CHECKING, Any, Literal
+from typing import TYPE_CHECKING, Any, Literal, Self
 
 import numpy as np
 import torch
@@ -151,7 +151,7 @@ class ParticleBeam(Beam):
         species: Species | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "ParticleBeam":
+    ) -> Self:
         """
         Generate Cheetah Beam of random particles.
 
@@ -375,7 +375,7 @@ class ParticleBeam(Beam):
         species: Species | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "ParticleBeam":
+    ) -> Self:
         """
         Generate Cheetah Beam of random particles from a multivariate normal
         distribution.
@@ -462,7 +462,7 @@ class ParticleBeam(Beam):
         species: Species | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "ParticleBeam":
+    ) -> Self:
         factory_kwargs = {"device": device, "dtype": dtype}
 
         # Set default values without function call in function signature
@@ -695,7 +695,7 @@ class ParticleBeam(Beam):
         species: Species | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "ParticleBeam":
+    ) -> Self:
         """
         Generate Cheetah Beam of *n* linspaced particles.
 
@@ -816,7 +816,7 @@ class ParticleBeam(Beam):
         parray,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "ParticleBeam":
+    ) -> Self:
         """Convert an Ocelot ParticleArray `parray` to a Cheetah Beam."""
         factory_kwargs = {
             "device": device or torch.get_default_device(),
@@ -849,7 +849,7 @@ class ParticleBeam(Beam):
         path: str,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "ParticleBeam":
+    ) -> Self:
         """Load an Astra particle distribution as a Cheetah Beam."""
         from cheetah.converters.astra import from_astrabeam
 
@@ -885,7 +885,7 @@ class ParticleBeam(Beam):
         file_path: Path | str,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "ParticleBeam":
+    ) -> Self:
         """
         Load an Elegant particle distribution as a Cheetah `ParticleBeam`.
 
@@ -923,7 +923,7 @@ class ParticleBeam(Beam):
         energy: torch.Tensor,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "ParticleBeam":
+    ) -> Self:
         """Load an openPMD particle group HDF5 file as a Cheetah `ParticleBeam`."""
         try:
             import beamphysics as openpmd
@@ -945,7 +945,7 @@ class ParticleBeam(Beam):
         energy: torch.Tensor,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "ParticleBeam":
+    ) -> Self:
         """
         Create a Cheetah `ParticleBeam` from an openPMD `ParticleGroup` object.
 
@@ -1063,7 +1063,7 @@ class ParticleBeam(Beam):
         energy: torch.Tensor | None = None,
         total_charge: torch.Tensor | None = None,
         species: Species | None = None,
-    ) -> "ParticleBeam":
+    ) -> Self:
         """
         Create version of this beam that is transformed to new beam parameters.
 
@@ -1192,7 +1192,7 @@ class ParticleBeam(Beam):
             dtype=self.particles.dtype,
         )
 
-    def linspaced(self, num_particles: int) -> "ParticleBeam":
+    def linspaced(self, num_particles: int) -> Self:
         """
         Create a new beam with the same parameters as this beam, but with
         `num_particles` particles evenly distributed in the beam.
@@ -1227,7 +1227,7 @@ class ParticleBeam(Beam):
         num_particles: int,
         adjust_particle_charges: bool = True,
         random_state: torch.Generator | None = None,
-    ) -> "ParticleBeam":
+    ) -> Self:
         """
         Create a new beam with the same parameters as this beam, but with
         `num_particles` particles randomly sampled from the original beam.
@@ -1283,7 +1283,7 @@ class ParticleBeam(Beam):
         species: Species | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "ParticleBeam":
+    ) -> Self:
         """
         Create a beam from a tensor of position and momentum coordinates in SI units.
         This tensor should have shape (..., num_particles, 7), where the last dimension
@@ -2019,7 +2019,7 @@ class ParticleBeam(Beam):
             "species",
         ]
 
-    def clone(self) -> "ParticleBeam":
+    def clone(self) -> Self:
         return self.__class__(
             particles=self.particles.clone(),
             energy=self.energy.clone(),
@@ -2029,7 +2029,7 @@ class ParticleBeam(Beam):
             species=self.species.clone(),
         )
 
-    def __getitem__(self, item: int | slice | torch.Tensor) -> "ParticleBeam":
+    def __getitem__(self, item: int | slice | torch.Tensor) -> Self:
         vector_shape = torch.broadcast_shapes(
             self.particles.shape[:-2],
             self.energy.shape,

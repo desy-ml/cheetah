@@ -1,7 +1,7 @@
 import warnings
 from abc import ABC, abstractmethod
 from copy import deepcopy
-from typing import Any
+from typing import Any, Self
 
 import matplotlib.pyplot as plt
 import torch
@@ -325,7 +325,7 @@ class Element(ABC, nn.Module):
             if isinstance(getattr(self, feature), torch.Tensor)
         ]
 
-    def clone(self) -> "Element":
+    def clone(self) -> Self:
         """Create a copy of the element which does not share the underlying memory."""
         return self.__class__(
             **{

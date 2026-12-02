@@ -1,3 +1,5 @@
+from typing import Self
+
 import matplotlib.pyplot as plt
 import torch
 from matplotlib.patches import Rectangle
@@ -62,7 +64,7 @@ class CustomTransferMap(Element):
     @classmethod
     def from_merging_elements(
         cls, elements: list[Element], incoming_beam: Beam
-    ) -> "CustomTransferMap":
+    ) -> Self:
         """
         Combine the transfer maps of multiple successive elements into a single transfer
         map. This can be used to speed up tracking through a segment, if no changes

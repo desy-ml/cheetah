@@ -1,7 +1,7 @@
 from copy import deepcopy
 from functools import reduce
 from pathlib import Path
-from typing import Any, Iterator, Literal
+from typing import Any, Iterator, Literal, Self
 
 import matplotlib
 import matplotlib.pyplot as plt
@@ -100,7 +100,7 @@ class Segment(Element):
         end: str | None = None,
         include_start: bool = True,
         include_end: bool = True,
-    ) -> "Segment":
+    ) -> Self:
         """
         Extract a subcell from this segment.
 
@@ -143,7 +143,7 @@ class Segment(Element):
 
         return self.__class__(subcell, metadata=deepcopy(self.metadata))
 
-    def flattened(self) -> "Segment":
+    def flattened(self) -> Self:
         """
         Return a flattened version of the segment, i.e. one where all subsegments are
         resolved and their elements entered into a top-level segment.
@@ -164,7 +164,7 @@ class Segment(Element):
             metadata=deepcopy(self.metadata),
         )
 
-    def reversed(self) -> "Segment":
+    def reversed(self) -> Self:
         """
         Return a reversed version of the segment, i.e. one where the order of the
         elements is reversed.
@@ -187,7 +187,7 @@ class Segment(Element):
 
     def transfer_maps_merged(
         self, incoming_beam: Beam, except_for: list[str] | None = None
-    ) -> "Segment":
+    ) -> Self:
         """
         Return a segment where the transfer maps of skipable elements are merged into
         elements of type `CustomTransferMap`. This can be used to speed up tracking
@@ -240,9 +240,7 @@ class Segment(Element):
             metadata=deepcopy(self.metadata),
         )
 
-    def without_inactive_markers(
-        self, except_for: list[str] | None = None
-    ) -> "Segment":
+    def without_inactive_markers(self, except_for: list[str] | None = None) -> Self:
         """
         Return a segment where all inactive markers are removed. This can be used to
         speed up tracking through the segment.
@@ -271,7 +269,7 @@ class Segment(Element):
 
     def without_inactive_zero_length_elements(
         self, except_for: list[str] | None = None
-    ) -> "Segment":
+    ) -> Self:
         """
         Return a segment where all inactive zero length elements are removed. This can
         be used to speed up tracking through the segment.
@@ -299,9 +297,7 @@ class Segment(Element):
             metadata=deepcopy(self.metadata),
         )
 
-    def inactive_elements_as_drifts(
-        self, except_for: list[str] | None = None
-    ) -> "Segment":
+    def inactive_elements_as_drifts(self, except_for: list[str] | None = None) -> Self:
         """
         Return a segment where all inactive elements (that have a length) are replaced
         by drifts. This can be used to speed up tracking through the segment and is a
@@ -341,7 +337,7 @@ class Segment(Element):
 
     def with_consecutive_elements_merged(
         self, except_for: list[str] | None = None
-    ) -> "Segment":
+    ) -> Self:
         """
         Return a segment where consecutive elements of the same type that can be merged
         are combined into single elements.
@@ -391,7 +387,7 @@ class Segment(Element):
         sanitize_names: bool | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "Segment":
+    ) -> Self:
         """
         Load a Cheetah model from a JSON file.
 
@@ -436,7 +432,7 @@ class Segment(Element):
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
         **kwargs,
-    ) -> "Segment":
+    ) -> Self:
         """
         Translate an Ocelot cell to a Cheetah `Segment`.
 
@@ -478,7 +474,7 @@ class Segment(Element):
         sanitize_names: bool | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "Segment":
+    ) -> Self:
         """
         Read a Cheetah segment from a Bmad lattice file.
 
@@ -512,7 +508,7 @@ class Segment(Element):
         sanitize_names: bool | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "Segment":
+    ) -> Self:
         """
         Read a Cheetah segment from an Elegant lattice file.
 
@@ -606,7 +602,7 @@ class Segment(Element):
 
             return incoming
 
-    def clone(self) -> "Segment":
+    def clone(self) -> Self:
         return self.__class__(
             elements=[element.clone() for element in self.elements],
             name=self.name,

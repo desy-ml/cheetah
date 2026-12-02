@@ -1,3 +1,5 @@
+from typing import Self
+
 import torch
 from scipy.constants import physical_constants
 from torch import nn
@@ -134,7 +136,7 @@ class Species(nn.Module):
         else:
             self.register_buffer(name, value)
 
-    def clone(self) -> "Species":
+    def clone(self) -> Self:
         """Return a copy of the species."""
         if self.name in self.__class__.known:
             # Manually passing charge and mass is not allowed for known species to avoid

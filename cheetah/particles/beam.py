@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from typing import Self
 
 import torch
 from torch import nn
@@ -80,7 +81,7 @@ class Beam(ABC, nn.Module):
         species: Species | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "Beam":
+    ) -> Self:
         """
         Create beam that with given beam parameters.
 
@@ -147,7 +148,7 @@ class Beam(ABC, nn.Module):
         species: Species | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "Beam":
+    ) -> Self:
         """
         Create a beam from twiss parameters.
 
@@ -182,7 +183,7 @@ class Beam(ABC, nn.Module):
         parray,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "Beam":
+    ) -> Self:
         """Convert an Ocelot ParticleArray `parray` to a Cheetah Beam."""
         raise NotImplementedError
 
@@ -193,7 +194,7 @@ class Beam(ABC, nn.Module):
         path: str,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "Beam":
+    ) -> Self:
         """Load an Astra particle distribution as a Cheetah Beam."""
         raise NotImplementedError
 
@@ -231,7 +232,7 @@ class Beam(ABC, nn.Module):
         species: Species | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "Beam":
+    ) -> Self:
         """
         Create version of this beam that is transformed to new beam parameters.
 
@@ -581,7 +582,7 @@ class Beam(ABC, nn.Module):
         return []
 
     @abstractmethod
-    def clone(self) -> "Beam":
+    def clone(self) -> Self:
         """Return a cloned beam that does not share the underlying memory."""
         raise NotImplementedError
 
