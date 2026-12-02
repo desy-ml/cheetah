@@ -10,6 +10,8 @@
 
 ### 🐆 Other
 
+- Remove `workflow_dispatch` trigger from PyPI publish workflow and omit `v` prefix from GitHub release titles (see #736) (@jank324)
+
 ### 🌟 First Time Contributors
 
 ## [v0.8.5](https://github.com/desy-ml/cheetah/releases/tag/v0.8.5) (2026-12-02)
