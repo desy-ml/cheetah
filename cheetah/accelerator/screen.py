@@ -196,7 +196,6 @@ class Screen(Element):
             copy_of_incoming = incoming.clone()
 
             if isinstance(incoming, ParameterBeam):
-                assert isinstance(copy_of_incoming, ParameterBeam)
                 broadcasted_mu, _ = torch.broadcast_tensors(
                     copy_of_incoming.mu, self.misalignment[..., 0]
                 )
@@ -205,7 +204,6 @@ class Screen(Element):
                 copy_of_incoming.mu[..., 0] -= self.misalignment[..., 0]
                 copy_of_incoming.mu[..., 2] -= self.misalignment[..., 1]
             elif isinstance(incoming, ParticleBeam):
-                assert isinstance(copy_of_incoming, ParticleBeam)
                 broadcasted_particles, _ = torch.broadcast_tensors(
                     copy_of_incoming.particles,
                     self.misalignment[..., 0].unsqueeze(-1).unsqueeze(-1),
