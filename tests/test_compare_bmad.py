@@ -76,7 +76,7 @@ def test_different_species_in_different_elements(species, cheetah_element):
         weights_only=False,
     )
 
-    # Track with Cheetah using Bmad standard routines
+    # Track with Cheetah using Bmad-Standard routines
     outgoing = cheetah_element.track(incoming)
 
     # Load Bmad results

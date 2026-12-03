@@ -1,6 +1,6 @@
 # Tracking Methods
 
-Cheetah supports multiple physical tracking methods for propagating beams through accelerator elements. Most elements support three primary tracking methods with linear tracking, second order tracking and Bmad standard tracking, from which you can choose depending on your needs for speed and fidelity. Some elements (such as diagnostics or custom physical models) use custom tracking routines that do not fall into the three categories above.
+Cheetah supports multiple physical tracking methods for propagating beams through accelerator elements. Most elements support three primary tracking methods with linear tracking, second order tracking and Bmad-Standard tracking, from which you can choose depending on your needs for speed and fidelity. Some elements (such as diagnostics or custom physical models) use custom tracking routines that do not fall into the three categories above.
 
 ## Supported Tracking Methods
 
@@ -51,7 +51,7 @@ print(
     quadrupole.supported_tracking_methods
 )  # ['linear', 'second_order', 'bmad_standard']
 
-# Switch to Bmad standard tracking
+# Switch to Bmad-Standard tracking
 quadrupole.tracking_method = "bmad_standard"
 ```
 

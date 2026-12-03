@@ -180,7 +180,7 @@ class Dipole(Element):
 
     def _track_bmad_standard(self, incoming: ParticleBeam) -> ParticleBeam:
         """
-        Track particles through the dipole element using the Bmad standard tracking
+        Track particles through the dipole element using the Bmad-Standard tracking
         method.
 
         :param incoming: Beam entering the element. Currently only supports
@@ -189,7 +189,7 @@ class Dipole(Element):
         """
         assert isinstance(
             incoming, ParticleBeam
-        ), "Bmad standard tracking is currently only supported for `ParticleBeam`."
+        ), "Bmad-Standard tracking is currently only supported for `ParticleBeam`."
 
         # Zero constant for later use to save on tensor allocations
         zero = self.tilt.new_zeros(())

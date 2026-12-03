@@ -207,10 +207,10 @@ def test_species_preservation(element, beam_cls):
 
     Regression test for GitHub issue #570.
     """
-    # Skip tests with ParameterBeam and Bmad standard tracking because that
+    # Skip tests with ParameterBeam and Bmad-Standard tracking because that
     # combination is not supported.
     if beam_cls == cheetah.ParameterBeam and element.tracking_method != "linear":
-        pytest.xfail("ParameterBeam does not support Bmad standard tracking")
+        pytest.xfail("ParameterBeam does not support Bmad-Standard tracking")
 
     # Test with proton beam because it is different from the default electron species
     incoming = beam_cls.from_twiss(

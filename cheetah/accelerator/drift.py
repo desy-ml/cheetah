@@ -103,7 +103,7 @@ class Drift(Element):
 
     def _track_bmad_standard(self, incoming: ParticleBeam) -> ParticleBeam:
         """
-        Track particles through the drift element using the Bmad standard tracking
+        Track particles through the drift element using the Bmad-Standard tracking
         method.
 
         :param incoming: Beam entering the element. Currently only supports
@@ -112,7 +112,7 @@ class Drift(Element):
         """
         assert isinstance(
             incoming, ParticleBeam
-        ), "Bmad standard tracking is currently only supported for `ParticleBeam`."
+        ), "Bmad-Standard tracking is currently only supported for `ParticleBeam`."
 
         x, px, y, py, tau, delta = incoming.particles[..., :6].unbind(dim=-1)
         mc2 = incoming.species.mass_eV
