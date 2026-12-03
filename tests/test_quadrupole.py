@@ -185,7 +185,6 @@ def test_quadrupole_drift_kick_drift_tracking(dtype):
         k1=torch.tensor(10.0, dtype=dtype),
         misalignment=torch.tensor([0.01, -0.02], dtype=dtype),
         tilt=torch.tensor(0.5, dtype=dtype),
-        num_steps=10,
         tracking_method="bmad_standard",
         dtype=dtype,
     )
@@ -286,37 +285,6 @@ def test_tilted_quad_transfer_matrix_precision(dtype):
     # Check that the transfer matrices are equal to the precision of the dtype
     torch.testing.assert_close(tm_drift, tm_quad, atol=2e-7, rtol=1e-5)
     torch.testing.assert_close(tm_drift, tm_skew_quad, atol=2e-7, rtol=1e-5)
-
-
-def test_quadrupole_num_steps_invariant():
-    """
-    Test that `Quadrupole` with `"bmad_standard"` tracking produces identical results
-    regardless of `num_steps`.
-    """
-    incoming = cheetah.ParticleBeam.from_parameters(
-        num_particles=100, energy=torch.tensor(1e9, dtype=torch.float64)
-    )
-    quad_single = cheetah.Quadrupole(
-        length=torch.tensor(0.5, dtype=torch.float64),
-        k1=torch.tensor(4.2, dtype=torch.float64),
-        num_steps=1,
-        tracking_method="bmad_standard",
-        dtype=torch.float64,
-    )
-    quad_multi = cheetah.Quadrupole(
-        length=torch.tensor(0.5, dtype=torch.float64),
-        k1=torch.tensor(4.2, dtype=torch.float64),
-        num_steps=10,
-        tracking_method="bmad_standard",
-        dtype=torch.float64,
-    )
-
-    torch.testing.assert_close(
-        quad_single.track(incoming).particles,
-        quad_multi.track(incoming).particles,
-        atol=0.0,
-        rtol=0.0,
-    )
 
 
 def test_drift_kick_drift_deprecated_alias():

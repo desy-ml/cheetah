@@ -10,7 +10,7 @@
 
 - Add support for vectorisation of `Screen` images when using `method="histogram"` by replacing PyTorch's `histogramdd` with Cheetah-native implementation (see #680) (@jp-ga, @jank324)
 - Perform physics computations directly in Cheetah coordinates for `bmad_standard` tracking in `Drift`, `Quadrupole`, `TransverseDeflectingCavity` and `Dipole`, removing redundant coordinate transformations that were a holdover from the Bmad-X port.
-- Rename `drift_kick_drift` tracking method to `bmad_standard` (keeping `drift_kick_drift` as a deprecated alias), implement `num_steps` slicing in `TransverseDeflectingCavity`, and evaluate `Quadrupole` in a single analytical step.
+- Rename `drift_kick_drift` tracking method to `bmad_standard` (keeping `drift_kick_drift` as a deprecated alias), implement `num_steps` slicing in `TransverseDeflectingCavity`, and remove unused `num_steps` from `Quadrupole`.
 
 ### 🐛 Bug fixes
 

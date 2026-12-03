@@ -31,10 +31,6 @@ class Quadrupole(Element):
     :param misalignment: Misalignment vector of the quadrupole in x- and y-directions.
     :param tilt: Tilt angle of the quadrupole in x-y plane in radians. pi/4 for
         skew-quadrupole.
-    :param num_steps: Number of steps to use for tracking through the element when
-        tracking method is set to `"bmad_standard"`. Retained for compatibility;
-        standalone quadrupoles are analytically invariant to step count and evaluated
-        in a single step.
     :param tracking_method: Method to use for tracking through the element.
     :param name: Unique identifier of the element.
     :param sanitize_name: Whether to sanitise the name to be a valid Python variable
@@ -57,7 +53,6 @@ class Quadrupole(Element):
         k1: torch.Tensor | None = None,
         misalignment: torch.Tensor | None = None,
         tilt: torch.Tensor | None = None,
-        num_steps: int = 1,
         tracking_method: Literal["linear", "second_order", "bmad_standard"] = "linear",
         name: str | None = None,
         sanitize_name: bool | None = None,
@@ -87,7 +82,6 @@ class Quadrupole(Element):
             "tilt", tilt if tilt is not None else torch.tensor(0.0, **factory_kwargs)
         )
 
-        self.num_steps = num_steps
         self.tracking_method = tracking_method
 
     @cache_transfer_map
@@ -255,7 +249,6 @@ class Quadrupole(Element):
                 self.k1,
                 misalignment=self.misalignment,
                 tilt=self.tilt,
-                num_steps=self.num_steps,
                 tracking_method=self.tracking_method,
                 name=f"{self.name}_split_{i}",
                 sanitize_name=False,
@@ -280,7 +273,6 @@ class Quadrupole(Element):
             / (self.length + other.length),
             misalignment=self.misalignment,
             tilt=self.tilt,
-            num_steps=self.num_steps + other.num_steps,
             tracking_method=self.tracking_method,
             name=merge_element_names(self.name, other.name),
             sanitize_name=False,
@@ -351,10 +343,4 @@ class Quadrupole(Element):
 
     @property
     def defining_features(self) -> list[str]:
-        return super().defining_features + [
-            "length",
-            "k1",
-            "misalignment",
-            "tilt",
-            "num_steps",
-        ]
+        return super().defining_features + ["length", "k1", "misalignment", "tilt"]
