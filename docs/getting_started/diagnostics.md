@@ -39,6 +39,7 @@ print("BPM reading (m):", bpm.reading)
 ```
 
 ### Properties
+
 - **`bpm.reading`**: A 1D tensor containing the measured centroid `[x, y]` relative to the BPM's mechanical center.
 - **`misalignment`**: Transverse offset `(x, y)` in meters. The reading reports `[mu_x - misalignment[0], mu_y - misalignment[1]]`.
 - **Differentiability**: The reading is fully differentiable with respect to upstream lattice parameters (e.g. steerer strengths or quadrupole misalignments), making it suitable for orbit correction and reinforcement learning policies.
@@ -77,12 +78,7 @@ image = screen.reading  # Tensor of shape (height, width)
 plt.figure(figsize=(6.0, 5.0))
 plt.imshow(
     image.detach().cpu(),
-    extent=[
-        -screen.extent[0].item() * 1e3,
-        screen.extent[1].item() * 1e3,
-        -screen.extent[2].item() * 1e3,
-        screen.extent[3].item() * 1e3,
-    ],
+    extent=(screen.extent * 1e3).flatten().tolist(),
     cmap="viridis",
     origin="lower",
 )
@@ -98,11 +94,11 @@ plt.title("Simulated Screen Image")
 
 Cheetah supports three methods for generating the 2D image from a `ParticleBeam`, balancing computational speed against differentiability:
 
-| Method | Relative Speed | Differentiable? | Vectorisation | Best For |
-| :--- | :--- | :--- | :--- | :--- |
-| **`"cloud-in-cell"`** (default) | Fast (~1.5× slower than histogram) | **Yes** (smooth gradients) | Yes | Gradient-based tuning, profile matching, surrogate training |
-| **`"histogram"`** | Fastest | No (zero gradients almost everywhere) | No | Fast forward sweeps, non-differentiable evaluations |
-| **`"kde"`** | Slow (~280× slower than histogram) | **Yes** (smooth gradients) | Yes | High-resolution analytic smoothing with custom `kde_bandwidth` |
+| Method                          | Relative Speed                     | Differentiable?                       | Vectorisation | Best For                                                       |
+| :------------------------------ | :--------------------------------- | :------------------------------------ | :------------ | :------------------------------------------------------------- |
+| **`"cloud-in-cell"`** (default) | Fast (~1.5× slower than histogram) | **Yes** (smooth gradients)            | Yes           | Gradient-based tuning, profile matching, surrogate training    |
+| **`"histogram"`**               | Fastest                            | No (zero gradients almost everywhere) | Yes           | Fast forward sweeps, non-differentiable evaluations            |
+| **`"kde"`**                     | Slow (~280× slower than histogram) | **Yes** (smooth gradients)            | Yes           | High-resolution analytic smoothing with custom `kde_bandwidth` |
 
 > [!NOTE]
 > When tracking a `ParameterBeam`, `Screen` automatically computes the analytic 2D multivariate Gaussian probability density directly on the pixel grid.
