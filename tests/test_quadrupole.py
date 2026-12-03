@@ -174,7 +174,7 @@ def test_quadrupole_length_multiple_vector_dimensions():
 )
 def test_quadrupole_drift_kick_drift_tracking(dtype):
     """
-    Test that the results of tracking through a quadrupole with the `"drift_kick_drift"`
+    Test that the results of tracking through a quadrupole with the `"bmad_standard"`
     tracking method match the results from Bmad-X.
     """
     incoming = torch.load("tests/resources/bmadx/incoming.pt", weights_only=False).to(
@@ -186,7 +186,7 @@ def test_quadrupole_drift_kick_drift_tracking(dtype):
         misalignment=torch.tensor([0.01, -0.02], dtype=dtype),
         tilt=torch.tensor(0.5, dtype=dtype),
         num_steps=10,
-        tracking_method="drift_kick_drift",
+        tracking_method="bmad_standard",
         dtype=dtype,
     )
     segment = cheetah.Segment(elements=[quadrupole])
@@ -207,9 +207,7 @@ def test_quadrupole_drift_kick_drift_tracking(dtype):
     )
 
 
-@pytest.mark.parametrize(
-    "tracking_method", ["linear", "second_order", "drift_kick_drift"]
-)
+@pytest.mark.parametrize("tracking_method", ["linear", "second_order", "bmad_standard"])
 def test_tracking_method_vectorization(tracking_method):
     """
     Test that the quadruople vectorisation works correctly with all tracking methods.
@@ -242,9 +240,7 @@ def test_tracking_method_vectorization(tracking_method):
     assert outgoing.total_charge.shape == torch.Size([])
 
 
-@pytest.mark.parametrize(
-    "tracking_method", ["linear", "second_order", "drift_kick_drift"]
-)
+@pytest.mark.parametrize("tracking_method", ["linear", "second_order", "bmad_standard"])
 def test_quadrupole_clone_tracking_method(tracking_method):
     """
     Test that the tracking_method is preserved when cloning a Quadrupole.
@@ -290,3 +286,46 @@ def test_tilted_quad_transfer_matrix_precision(dtype):
     # Check that the transfer matrices are equal to the precision of the dtype
     torch.testing.assert_close(tm_drift, tm_quad, atol=2e-7, rtol=1e-5)
     torch.testing.assert_close(tm_drift, tm_skew_quad, atol=2e-7, rtol=1e-5)
+
+
+def test_quadrupole_num_steps_invariant():
+    """
+    Test that `Quadrupole` with `"bmad_standard"` tracking produces identical results
+    regardless of `num_steps`.
+    """
+    incoming = cheetah.ParticleBeam.from_parameters(
+        num_particles=100, energy=torch.tensor(1e9, dtype=torch.float64)
+    )
+    quad_single = cheetah.Quadrupole(
+        length=torch.tensor(0.5, dtype=torch.float64),
+        k1=torch.tensor(4.2, dtype=torch.float64),
+        num_steps=1,
+        tracking_method="bmad_standard",
+        dtype=torch.float64,
+    )
+    quad_multi = cheetah.Quadrupole(
+        length=torch.tensor(0.5, dtype=torch.float64),
+        k1=torch.tensor(4.2, dtype=torch.float64),
+        num_steps=10,
+        tracking_method="bmad_standard",
+        dtype=torch.float64,
+    )
+
+    torch.testing.assert_close(
+        quad_single.track(incoming).particles,
+        quad_multi.track(incoming).particles,
+        atol=0.0,
+        rtol=0.0,
+    )
+
+
+def test_drift_kick_drift_deprecated_alias():
+    """
+    Test that passing `tracking_method="drift_kick_drift"` emits a `DeprecationWarning`
+    and resolves to `"bmad_standard"`.
+    """
+    with pytest.warns(DeprecationWarning, match="drift_kick_drift"):
+        quad = cheetah.Quadrupole(
+            length=torch.tensor(0.5), tracking_method="drift_kick_drift"
+        )
+    assert quad.tracking_method == "bmad_standard"

@@ -13,8 +13,8 @@ from cheetah.track_methods import (
 )
 from cheetah.utils import (
     UniqueNameGenerator,
+    bmad_standard,
     cache_transfer_map,
-    drift_kick_drift,
     merge_element_names,
     squash_index_for_unavailable_dims,
 )
@@ -31,8 +31,10 @@ class Quadrupole(Element):
     :param misalignment: Misalignment vector of the quadrupole in x- and y-directions.
     :param tilt: Tilt angle of the quadrupole in x-y plane in radians. pi/4 for
         skew-quadrupole.
-    :param num_steps: Number of drift-kick-drift steps to use for tracking through the
-        element when tracking method is set to `"drift_kick_drift"`.
+    :param num_steps: Number of steps to use for tracking through the element when
+        tracking method is set to `"bmad_standard"`. Retained for compatibility;
+        standalone quadrupoles are analytically invariant to step count and evaluated
+        in a single step.
     :param tracking_method: Method to use for tracking through the element.
     :param name: Unique identifier of the element.
     :param sanitize_name: Whether to sanitise the name to be a valid Python variable
@@ -47,7 +49,7 @@ class Quadrupole(Element):
     :param dtype: Data type of the element's tensors.
     """
 
-    supported_tracking_methods = ["linear", "second_order", "drift_kick_drift"]
+    supported_tracking_methods = ["linear", "second_order", "bmad_standard"]
 
     def __init__(
         self,
@@ -56,9 +58,7 @@ class Quadrupole(Element):
         misalignment: torch.Tensor | None = None,
         tilt: torch.Tensor | None = None,
         num_steps: int = 1,
-        tracking_method: Literal[
-            "linear", "second_order", "drift_kick_drift"
-        ] = "linear",
+        tracking_method: Literal["linear", "second_order", "bmad_standard"] = "linear",
         name: str | None = None,
         sanitize_name: bool | None = None,
         metadata: dict | None = None,
@@ -154,20 +154,20 @@ class Quadrupole(Element):
             return super()._track_first_order(incoming)
         elif self.tracking_method == "second_order":
             return super()._track_second_order(incoming)
-        elif self.tracking_method == "drift_kick_drift":
-            return self._track_drift_kick_drift(incoming)
+        elif self.tracking_method == "bmad_standard":
+            return self._track_bmad_standard(incoming)
         else:
             raise ValueError(
                 f"Invalid tracking method {self.tracking_method}. For element of type "
                 f"{self.__class__.__name__}, supported methods are "
                 f"{self.supported_tracking_methods}. NOTE: 'cheetah' and 'bmadx'"
                 " tracking methods have been deprecated and are no longer supported."
-                "Replace them with 'linear' and 'drift_kick_drift', respectively."
+                "Replace them with 'linear' and 'bmad_standard', respectively."
             )
 
-    def _track_drift_kick_drift(self, incoming: ParticleBeam) -> ParticleBeam:
+    def _track_bmad_standard(self, incoming: ParticleBeam) -> ParticleBeam:
         """
-        Track particles through the quadrupole element using the drift-kick-drift
+        Track particles through the quadrupole element using the Bmad standard
         tracking method.
 
         :param incoming: Beam entering the element. Currently only supports
@@ -176,7 +176,7 @@ class Quadrupole(Element):
         """
         assert isinstance(
             incoming, ParticleBeam
-        ), "Drift-kick-drift tracking is currently only supported for `ParticleBeam`."
+        ), "Bmad standard tracking is currently only supported for `ParticleBeam`."
 
         x, px, y, py, tau, delta = incoming.particles[..., :6].unbind(dim=-1)
         mc2 = incoming.species.mass_eV
@@ -190,44 +190,38 @@ class Quadrupole(Element):
 
         x_offset, y_offset = self.misalignment.unbind(dim=-1)
 
-        step_length = self.length / self.num_steps
-
-        x, px, y, py = drift_kick_drift.lab_to_element_coordinates(
+        x, px, y, py = bmad_standard.lab_to_element_coordinates(
             x_offset, y_offset, self.tilt, x, px, y, py
         )
 
         effective_k1 = self.k1.unsqueeze(-1) / p_norm
-        tx, dzx = drift_kick_drift.quadrupole_coefficients(
-            -effective_k1, step_length, p_norm
+        tx, dzx = bmad_standard.quadrupole_coefficients(
+            -effective_k1, self.length, p_norm
         )
-        ty, dzy = drift_kick_drift.quadrupole_coefficients(
-            effective_k1, step_length, p_norm
+        ty, dzy = bmad_standard.quadrupole_coefficients(
+            effective_k1, self.length, p_norm
         )
-        dz_low = drift_kick_drift.low_energy_z_correction(pz, p0c, mc2, step_length)
+        dz_low = bmad_standard.low_energy_z_correction(pz, p0c, mc2, self.length)
 
-        dz_geometric_sum = torch.zeros_like(x)
-        for _ in range(self.num_steps):
-            dz_geometric = (
-                dzx[0] * x.square()
-                + dzx[1] * x * px
-                + dzx[2] * px.square()
-                + dzy[0] * y.square()
-                + dzy[1] * y * py
-                + dzy[2] * py.square()
-            )
-            dz_geometric_sum = dz_geometric_sum + dz_geometric
+        dz_geometric = (
+            dzx[0] * x.square()
+            + dzx[1] * x * px
+            + dzx[2] * px.square()
+            + dzy[0] * y.square()
+            + dzy[1] * y * py
+            + dzy[2] * py.square()
+        )
 
-            x_next = tx[0][0] * x + tx[0][1] * px
-            px_next = tx[1][0] * x + tx[1][1] * px
-            y_next = ty[0][0] * y + ty[0][1] * py
-            py_next = ty[1][0] * y + ty[1][1] * py
+        x_next = tx[0][0] * x + tx[0][1] * px
+        px_next = tx[1][0] * x + tx[1][1] * px
+        y_next = ty[0][0] * y + ty[0][1] * py
+        py_next = ty[1][0] * y + ty[1][1] * py
+        x, px, y, py = x_next, px_next, y_next, py_next
 
-            x, px, y, py = x_next, px_next, y_next, py_next
-
-        tau = tau - (dz_geometric_sum + self.num_steps * dz_low) / beta
+        tau = tau - (dz_geometric + dz_low) / beta
 
         # s = s + l
-        x, px, y, py = drift_kick_drift.element_to_lab_coordinates(
+        x, px, y, py = bmad_standard.element_to_lab_coordinates(
             x_offset, y_offset, self.tilt, x, px, y, py
         )
 
