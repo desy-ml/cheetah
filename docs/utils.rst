@@ -3,11 +3,11 @@
 Utils
 =====
 
-.. automodule:: utils.device
+.. automodule:: utils.bmad_standard
     :members:
     :undoc-members:
 
-.. automodule:: utils.bmad_standard
+.. automodule:: utils.device
     :members:
     :undoc-members:
 
