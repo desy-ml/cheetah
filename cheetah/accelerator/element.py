@@ -246,18 +246,6 @@ class Element(ABC, nn.Module):
             `supported_tracking_methods`. If the method is not supported, the previous
             tracking method is kept and a warning is issued.
         """
-        if (
-            tracking_method == "drift_kick_drift"
-            and "bmad_standard" in self.supported_tracking_methods
-        ):
-            warnings.warn(
-                "The 'drift_kick_drift' tracking method is deprecated and will be "
-                "removed in a future version. Use 'bmad_standard' instead.",
-                DeprecationWarning,
-                stacklevel=2,
-            )
-            tracking_method = "bmad_standard"
-
         if tracking_method in self.supported_tracking_methods:
             self._tracking_method = tracking_method
         else:

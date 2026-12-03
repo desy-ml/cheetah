@@ -285,15 +285,3 @@ def test_tilted_quad_transfer_matrix_precision(dtype):
     # Check that the transfer matrices are equal to the precision of the dtype
     torch.testing.assert_close(tm_drift, tm_quad, atol=2e-7, rtol=1e-5)
     torch.testing.assert_close(tm_drift, tm_skew_quad, atol=2e-7, rtol=1e-5)
-
-
-def test_drift_kick_drift_deprecated_alias():
-    """
-    Test that passing `tracking_method="drift_kick_drift"` emits a `DeprecationWarning`
-    and resolves to `"bmad_standard"`.
-    """
-    with pytest.warns(DeprecationWarning, match="drift_kick_drift"):
-        quad = cheetah.Quadrupole(
-            length=torch.tensor(0.5), tracking_method="drift_kick_drift"
-        )
-    assert quad.tracking_method == "bmad_standard"
