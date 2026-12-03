@@ -107,7 +107,7 @@ def test_dipole_vectorized_execution(DipoleType):
 )
 def test_dipole_drift_kick_drift_tracking(dtype):
     """
-    Test that the results of tracking through a dipole with the `"drift_kick_drift"`
+    Test that the results of tracking through a dipole with the `"bmad_standard"`
     tracking method match the results from Bmad-X.
     """
     incoming = torch.load("tests/resources/bmadx/incoming.pt", weights_only=False).to(
@@ -130,7 +130,7 @@ def test_dipole_drift_kick_drift_tracking(dtype):
         gap_exit=torch.tensor(0.05, dtype=dtype),
         fringe_at="both",
         fringe_type="linear_edge",
-        tracking_method="drift_kick_drift",
+        tracking_method="bmad_standard",
         dtype=dtype,
     )
     segment_cheetah_bmadx = cheetah.Segment(elements=[dipole_cheetah_bmadx])
@@ -152,7 +152,7 @@ def test_dipole_drift_kick_drift_tracking(dtype):
 
 def test_drift_kick_drift_zero_angle():
     """
-    Test that a dipole with zero angle using the drift_kick_drift tracking method works
+    Test that a dipole with zero angle using the drift-kick-drift tracking method works
     at all.
 
     There was a bug in the past where a division by zero due to the angle being zero
@@ -164,7 +164,7 @@ def test_drift_kick_drift_zero_angle():
     dipole = cheetah.Dipole(
         length=torch.tensor(1.0601),
         angle=torch.tensor(0.0),
-        tracking_method="drift_kick_drift",
+        tracking_method="bmad_standard",
         dtype=torch.float64,
     )
 
@@ -173,9 +173,7 @@ def test_drift_kick_drift_zero_angle():
     assert not outgoing_beam.particles.isnan().any()
 
 
-@pytest.mark.parametrize(
-    "tracking_method", ["linear", "second_order", "drift_kick_drift"]
-)
+@pytest.mark.parametrize("tracking_method", ["linear", "second_order", "bmad_standard"])
 def test_dipole_tilt_sanity(tracking_method):
     """
     Test that tracking through a tilted dipole and untilting a tilted beam tracked

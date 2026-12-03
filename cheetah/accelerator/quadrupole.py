@@ -13,7 +13,7 @@ from cheetah.track_methods import (
 )
 from cheetah.utils import (
     UniqueNameGenerator,
-    bmadx,
+    bmad_standard,
     cache_transfer_map,
     merge_element_names,
     squash_index_for_unavailable_dims,
@@ -31,8 +31,6 @@ class Quadrupole(Element):
     :param misalignment: Misalignment vector of the quadrupole in x- and y-directions.
     :param tilt: Tilt angle of the quadrupole in x-y plane in radians. pi/4 for
         skew-quadrupole.
-    :param num_steps: Number of drift-kick-drift steps to use for tracking through the
-        element when tracking method is set to `"drift_kick_drift"`.
     :param tracking_method: Method to use for tracking through the element.
     :param name: Unique identifier of the element.
     :param sanitize_name: Whether to sanitise the name to be a valid Python variable
@@ -47,7 +45,7 @@ class Quadrupole(Element):
     :param dtype: Data type of the element's tensors.
     """
 
-    supported_tracking_methods = ["linear", "second_order", "drift_kick_drift"]
+    supported_tracking_methods = ["linear", "second_order", "bmad_standard"]
 
     def __init__(
         self,
@@ -55,10 +53,7 @@ class Quadrupole(Element):
         k1: torch.Tensor | None = None,
         misalignment: torch.Tensor | None = None,
         tilt: torch.Tensor | None = None,
-        num_steps: int = 1,
-        tracking_method: Literal[
-            "linear", "second_order", "drift_kick_drift"
-        ] = "linear",
+        tracking_method: Literal["linear", "second_order", "bmad_standard"] = "linear",
         name: str | None = None,
         sanitize_name: bool | None = None,
         metadata: dict | None = None,
@@ -87,7 +82,6 @@ class Quadrupole(Element):
             "tilt", tilt if tilt is not None else torch.tensor(0.0, **factory_kwargs)
         )
 
-        self.num_steps = num_steps
         self.tracking_method = tracking_method
 
     @cache_transfer_map
@@ -154,21 +148,21 @@ class Quadrupole(Element):
             return super()._track_first_order(incoming)
         elif self.tracking_method == "second_order":
             return super()._track_second_order(incoming)
-        elif self.tracking_method == "drift_kick_drift":
-            return self._track_drift_kick_drift(incoming)
+        elif self.tracking_method == "bmad_standard":
+            return self._track_bmad_standard(incoming)
         else:
             raise ValueError(
                 f"Invalid tracking method {self.tracking_method}. For element of type "
                 f"{self.__class__.__name__}, supported methods are "
                 f"{self.supported_tracking_methods}. NOTE: 'cheetah' and 'bmadx'"
                 " tracking methods have been deprecated and are no longer supported."
-                "Replace them with 'linear' and 'drift_kick_drift', respectively."
+                "Replace them with 'linear' and 'bmad_standard', respectively."
             )
 
-    def _track_drift_kick_drift(self, incoming: ParticleBeam) -> ParticleBeam:
+    def _track_bmad_standard(self, incoming: ParticleBeam) -> ParticleBeam:
         """
-        Track particles through the quadrupole element using the Drift_kick_drift
-            tracking method.
+        Track particles through the quadrupole element using the Bmad-Standard
+        tracking method.
 
         :param incoming: Beam entering the element. Currently only supports
             `ParticleBeam`.
@@ -176,73 +170,62 @@ class Quadrupole(Element):
         """
         assert isinstance(
             incoming, ParticleBeam
-        ), "Drift-kick-drift tracking is currently only supported for `ParticleBeam`."
+        ), "Bmad-Standard tracking is currently only supported for `ParticleBeam`."
 
-        # Compute Bmad coordinates and p0c
-        x = incoming.x
-        px = incoming.px
-        y = incoming.y
-        py = incoming.py
-        tau = incoming.tau
-        delta = incoming.p
+        x, px, y, py, tau, delta = incoming.particles[..., :6].unbind(dim=-1)
         mc2 = incoming.species.mass_eV
 
-        z, pz, p0c = bmadx.cheetah_to_bmad_z_pz(tau, delta, incoming.energy, mc2)
+        p0c = (incoming.energy.square() - mc2.square()).sqrt()
+        energy = incoming.energy.unsqueeze(-1) + delta * p0c.unsqueeze(-1)
+        p = (energy.square() - mc2.square()).sqrt()
+        beta = p / energy
+        p_norm = p / p0c.unsqueeze(-1)
+        pz = p_norm - 1.0
 
-        x_offset = self.misalignment[..., 0]
-        y_offset = self.misalignment[..., 1]
+        x_offset, y_offset = self.misalignment.unbind(dim=-1)
 
-        step_length = self.length / self.num_steps
-        b1 = self.k1 * self.length
-
-        # Begin Bmad-X tracking
-        x, px, y, py = bmadx.offset_particle_set(
+        x, px, y, py = bmad_standard.lab_to_element_coordinates(
             x_offset, y_offset, self.tilt, x, px, y, py
         )
 
-        for _ in range(self.num_steps):
-            rel_p = 1 + pz  # Particle's relative momentum (P/P0)
-            k1 = b1.unsqueeze(-1) / (self.length.unsqueeze(-1) * rel_p)
+        effective_k1 = self.k1.unsqueeze(-1) / p_norm
+        tx, dzx = bmad_standard.quadrupole_coefficients(
+            -effective_k1, self.length, p_norm
+        )
+        ty, dzy = bmad_standard.quadrupole_coefficients(
+            effective_k1, self.length, p_norm
+        )
+        dz_low = bmad_standard.low_energy_z_correction(pz, p0c, mc2, self.length)
 
-            tx, dzx = bmadx.calculate_quadrupole_coefficients(-k1, step_length, rel_p)
-            ty, dzy = bmadx.calculate_quadrupole_coefficients(k1, step_length, rel_p)
+        dz_geometric = (
+            dzx[0] * x.square()
+            + dzx[1] * x * px
+            + dzx[2] * px.square()
+            + dzy[0] * y.square()
+            + dzy[1] * y * py
+            + dzy[2] * py.square()
+        )
 
-            z = (
-                z
-                + dzx[0] * x.square()
-                + dzx[1] * x * px
-                + dzx[2] * px.square()
-                + dzy[0] * y.square()
-                + dzy[1] * y * py
-                + dzy[2] * py.square()
-            )
+        x_next = tx[0][0] * x + tx[0][1] * px
+        px_next = tx[1][0] * x + tx[1][1] * px
+        y_next = ty[0][0] * y + ty[0][1] * py
+        py_next = ty[1][0] * y + ty[1][1] * py
+        x, px, y, py = x_next, px_next, y_next, py_next
 
-            x_next = tx[0][0] * x + tx[0][1] * px
-            px_next = tx[1][0] * x + tx[1][1] * px
-            y_next = ty[0][0] * y + ty[0][1] * py
-            py_next = ty[1][0] * y + ty[1][1] * py
-
-            x, px, y, py = x_next, px_next, y_next, py_next
-
-            z = z + bmadx.low_energy_z_correction(pz, p0c, mc2, step_length)
+        tau = tau - (dz_geometric + dz_low) / beta
 
         # s = s + l
-        x, px, y, py = bmadx.offset_particle_unset(
+        x, px, y, py = bmad_standard.element_to_lab_coordinates(
             x_offset, y_offset, self.tilt, x, px, y, py
         )
 
-        # pz is unaffected by tracking, therefore needs to match vector dimensions
-        pz, _ = torch.broadcast_tensors(pz, x)
-        # End of Bmad-X tracking
-
-        # Convert back to Cheetah coordinates
-        tau, delta, ref_energy = bmadx.bmad_to_cheetah_z_pz(z, pz, p0c, mc2)
+        x, px, y, py, tau, delta = torch.broadcast_tensors(x, px, y, py, tau, delta)
 
         outgoing_beam = ParticleBeam(
             particles=torch.stack(
                 (x, px, y, py, tau, delta, torch.ones_like(x)), dim=-1
             ),
-            energy=ref_energy,
+            energy=incoming.energy,
             particle_charges=incoming.particle_charges,
             survival_probabilities=incoming.survival_probabilities,
             s=incoming.s + self.length,
@@ -266,7 +249,6 @@ class Quadrupole(Element):
                 self.k1,
                 misalignment=self.misalignment,
                 tilt=self.tilt,
-                num_steps=self.num_steps,
                 tracking_method=self.tracking_method,
                 name=f"{self.name}_split_{i}",
                 sanitize_name=False,
@@ -291,7 +273,6 @@ class Quadrupole(Element):
             / (self.length + other.length),
             misalignment=self.misalignment,
             tilt=self.tilt,
-            num_steps=self.num_steps + other.num_steps,
             tracking_method=self.tracking_method,
             name=merge_element_names(self.name, other.name),
             sanitize_name=False,
@@ -362,10 +343,4 @@ class Quadrupole(Element):
 
     @property
     def defining_features(self) -> list[str]:
-        return super().defining_features + [
-            "length",
-            "k1",
-            "misalignment",
-            "tilt",
-            "num_steps",
-        ]
+        return super().defining_features + ["length", "k1", "misalignment", "tilt"]

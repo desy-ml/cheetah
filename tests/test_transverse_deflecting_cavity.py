@@ -4,7 +4,7 @@ import torch
 import cheetah
 
 
-@pytest.mark.parametrize("tracking_method", ["linear", "drift_kick_drift"])
+@pytest.mark.parametrize("tracking_method", ["linear", "bmad_standard"])
 def test_transverse_deflecting_cavity_off(tracking_method):
     """
     Test that tracking through a TDC with zero voltage is equivalent to tracking
@@ -39,7 +39,7 @@ def test_transverse_deflecting_cavity_off(tracking_method):
 )
 def test_transverse_deflecting_cavity_drift_kick_drift_tracking(dtype):
     """
-    Test that the results of tracking through a TDC with the `"drift_kick_drift"`
+    Test that the results of tracking through a TDC with the `"bmad_standard"`
         tracking method match the results from Bmad-X.
     """
     incoming_beam = torch.load(
@@ -50,7 +50,7 @@ def test_transverse_deflecting_cavity_drift_kick_drift_tracking(dtype):
         voltage=torch.tensor(1e7, dtype=dtype),
         phase=torch.tensor(0.2, dtype=dtype),
         frequency=torch.tensor(1e9, dtype=dtype),
-        tracking_method="drift_kick_drift",
+        tracking_method="bmad_standard",
         dtype=dtype,
     )
 
@@ -71,7 +71,7 @@ def test_transverse_deflecting_cavity_drift_kick_drift_tracking(dtype):
     )
 
 
-@pytest.mark.parametrize("tracking_method", ["linear", "drift_kick_drift"])
+@pytest.mark.parametrize("tracking_method", ["linear", "bmad_standard"])
 def test_transverse_deflecting_cavity_energy_length_vectorization(tracking_method):
     """
     Test that vectorised tracking through a TDC throws now exception and outputs the
@@ -96,7 +96,7 @@ def test_transverse_deflecting_cavity_energy_length_vectorization(tracking_metho
     assert outgoing_beam.particles.shape[:-2] == torch.Size([3, 2])
 
 
-@pytest.mark.parametrize("tracking_method", ["linear", "drift_kick_drift"])
+@pytest.mark.parametrize("tracking_method", ["linear", "bmad_standard"])
 def test_transverse_deflecting_cavity_energy_phase_vectorization(tracking_method):
     """
     Test that vectorised tracking through a TDC throws now exception and outputs the
@@ -121,7 +121,7 @@ def test_transverse_deflecting_cavity_energy_phase_vectorization(tracking_method
     assert outgoing_beam.particles.shape[:-2] == torch.Size([3, 2])
 
 
-@pytest.mark.parametrize("tracking_method", ["linear", "drift_kick_drift"])
+@pytest.mark.parametrize("tracking_method", ["linear", "bmad_standard"])
 def test_transverse_deflecting_cavity_energy_frequency_vectorization(tracking_method):
     """
     Test that vectorised tracking through a TDC throws now exception and outputs the
@@ -146,7 +146,7 @@ def test_transverse_deflecting_cavity_energy_frequency_vectorization(tracking_me
     assert _.particles.shape[:-2] == torch.Size([3, 2])
 
 
-@pytest.mark.parametrize("tracking_method", ["linear", "drift_kick_drift"])
+@pytest.mark.parametrize("tracking_method", ["linear", "bmad_standard"])
 def test_transverse_deflecting_cavity_all_parameters_vectorization(tracking_method):
     """
     Test that vectorised tracking through a TDC throws now exception and outputs the
@@ -169,3 +169,62 @@ def test_transverse_deflecting_cavity_all_parameters_vectorization(tracking_meth
     outgoing_beam = tdc.track(incoming_beam)
 
     assert outgoing_beam.particles.shape[:-2] == torch.Size([4, 3, 2, 2])
+
+
+def test_transverse_deflecting_cavity_num_steps():
+    """
+    Test that `num_steps` in `TransverseDeflectingCavity` with `"bmad_standard"`
+    tracking matches slicing the cavity into `num_steps` sub-cavities.
+    """
+    incoming = cheetah.ParticleBeam.from_parameters(
+        num_particles=100, energy=torch.tensor(1e8, dtype=torch.float64)
+    )
+    length = torch.tensor(0.5, dtype=torch.float64)
+    voltage = torch.tensor(1e6, dtype=torch.float64)
+    phase = torch.tensor(0.1, dtype=torch.float64)
+    frequency = torch.tensor(3e9, dtype=torch.float64)
+    num_steps = 10
+
+    tdc_single = cheetah.TransverseDeflectingCavity(
+        length=length,
+        voltage=voltage,
+        phase=phase,
+        frequency=frequency,
+        num_steps=1,
+        tracking_method="bmad_standard",
+        dtype=torch.float64,
+    )
+    tdc_multi = cheetah.TransverseDeflectingCavity(
+        length=length,
+        voltage=voltage,
+        phase=phase,
+        frequency=frequency,
+        num_steps=num_steps,
+        tracking_method="bmad_standard",
+        dtype=torch.float64,
+    )
+    sliced_segment = cheetah.Segment(
+        elements=[
+            cheetah.TransverseDeflectingCavity(
+                length=length / num_steps,
+                voltage=voltage / num_steps,
+                phase=phase,
+                frequency=frequency,
+                num_steps=1,
+                tracking_method="bmad_standard",
+                dtype=torch.float64,
+            )
+            for _ in range(num_steps)
+        ]
+    )
+
+    outgoing_single = tdc_single.track(incoming)
+    outgoing_multi = tdc_multi.track(incoming)
+    outgoing_sliced = sliced_segment.track(incoming)
+
+    torch.testing.assert_close(
+        outgoing_multi.particles, outgoing_sliced.particles, atol=1e-14, rtol=1e-14
+    )
+    assert not torch.allclose(
+        outgoing_multi.particles, outgoing_single.particles, atol=1e-8, rtol=1e-8
+    )

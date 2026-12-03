@@ -174,7 +174,7 @@ def test_quadrupole_length_multiple_vector_dimensions():
 )
 def test_quadrupole_drift_kick_drift_tracking(dtype):
     """
-    Test that the results of tracking through a quadrupole with the `"drift_kick_drift"`
+    Test that the results of tracking through a quadrupole with the `"bmad_standard"`
     tracking method match the results from Bmad-X.
     """
     incoming = torch.load("tests/resources/bmadx/incoming.pt", weights_only=False).to(
@@ -185,8 +185,7 @@ def test_quadrupole_drift_kick_drift_tracking(dtype):
         k1=torch.tensor(10.0, dtype=dtype),
         misalignment=torch.tensor([0.01, -0.02], dtype=dtype),
         tilt=torch.tensor(0.5, dtype=dtype),
-        num_steps=10,
-        tracking_method="drift_kick_drift",
+        tracking_method="bmad_standard",
         dtype=dtype,
     )
     segment = cheetah.Segment(elements=[quadrupole])
@@ -207,9 +206,7 @@ def test_quadrupole_drift_kick_drift_tracking(dtype):
     )
 
 
-@pytest.mark.parametrize(
-    "tracking_method", ["linear", "second_order", "drift_kick_drift"]
-)
+@pytest.mark.parametrize("tracking_method", ["linear", "second_order", "bmad_standard"])
 def test_tracking_method_vectorization(tracking_method):
     """
     Test that the quadruople vectorisation works correctly with all tracking methods.
@@ -242,9 +239,7 @@ def test_tracking_method_vectorization(tracking_method):
     assert outgoing.total_charge.shape == torch.Size([])
 
 
-@pytest.mark.parametrize(
-    "tracking_method", ["linear", "second_order", "drift_kick_drift"]
-)
+@pytest.mark.parametrize("tracking_method", ["linear", "second_order", "bmad_standard"])
 def test_quadrupole_clone_tracking_method(tracking_method):
     """
     Test that the tracking_method is preserved when cloning a Quadrupole.

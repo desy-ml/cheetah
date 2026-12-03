@@ -5,10 +5,13 @@
 ### 🚨 Breaking Changes
 
 - Change `Screen.extent` shape from `(4,)` to `(2, 2)` (see #680) (@jank324)
+- Rename `drift_kick_drift` tracking method to `bmad_standard` and remove unused `num_steps` from `Quadrupole` (see #719) (@jank324)
 
 ### 🚀 Features
 
 - Add support for vectorisation of `Screen` images when using `method="histogram"` by replacing PyTorch's `histogramdd` with Cheetah-native implementation (see #680) (@jp-ga, @jank324)
+- Perform physics computations directly in Cheetah coordinates for `bmad_standard` tracking in `Drift`, `Quadrupole`, `TransverseDeflectingCavity` and `Dipole`, removing redundant coordinate transformations that were a holdover from the Bmad-X port. (see #719) (@jank324)
+- Implement `num_steps` slicing in `TransverseDeflectingCavity` `bmad_standard` tracking (see #719) (@jank324)
 
 ### 🐛 Bug fixes
 

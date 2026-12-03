@@ -10,7 +10,7 @@ from cheetah.particles import Beam, ParticleBeam, Species
 from cheetah.track_methods import combined_rotation_misalignment_matrix
 from cheetah.utils import (
     UniqueNameGenerator,
-    bmadx,
+    bmad_standard,
     cache_transfer_map,
     compute_relativistic_factors,
 )
@@ -32,7 +32,7 @@ class TransverseDeflectingCavity(Element):
     :param tilt: Tilt angle of the quadrupole in x-y plane [rad]. pi/4 for
         skew-quadrupole.
     :param num_steps: Number of drift-kick-drift steps to use for tracking through the
-        element when tracking method is set to `"drift_kick_drift"`.
+        element when tracking method is set to `"bmad_standard"`.
     :param tracking_method: Method to use for tracking through the element.
     :param name: Unique identifier of the element.
     :param sanitize_name: Whether to sanitise the name to be a valid Python variable
@@ -47,7 +47,7 @@ class TransverseDeflectingCavity(Element):
     :param dtype: Data type of the element's tensors.
     """
 
-    supported_tracking_methods = ["linear", "drift_kick_drift"]
+    supported_tracking_methods = ["linear", "bmad_standard"]
 
     def __init__(
         self,
@@ -58,7 +58,7 @@ class TransverseDeflectingCavity(Element):
         misalignment: torch.Tensor | None = None,
         tilt: torch.Tensor | None = None,
         num_steps: int = 1,
-        tracking_method: Literal["linear", "drift_kick_drift"] = "linear",
+        tracking_method: Literal["linear", "bmad_standard"] = "linear",
         name: str | None = None,
         sanitize_name: bool | None = None,
         metadata: dict | None = None,
@@ -115,15 +115,15 @@ class TransverseDeflectingCavity(Element):
         """
         if self.tracking_method == "linear":
             return super()._track_first_order(incoming)
-        elif self.tracking_method == "drift_kick_drift":
-            return self._track_drift_kick_drift(incoming)
+        elif self.tracking_method == "bmad_standard":
+            return self._track_bmad_standard(incoming)
         else:
             raise ValueError(
                 f"Invalid tracking method {self.tracking_method}. For element of type "
                 f"{self.__class__.__name__}, supported methods are "
                 f"{self.supported_tracking_methods}. NOTE: 'cheetah' and 'bmadx'"
                 " tracking methods have been deprecated and are no longer supported."
-                "Replace them with 'linear' and 'drift_kick_drift', respectively."
+                "Replace them with 'linear' and 'bmad_standard', respectively."
             )
 
     @cache_transfer_map
@@ -164,9 +164,10 @@ class TransverseDeflectingCavity(Element):
 
         return R
 
-    def _track_drift_kick_drift(self, incoming: ParticleBeam) -> ParticleBeam:
+    def _track_bmad_standard(self, incoming: ParticleBeam) -> ParticleBeam:
         """
-        Track particles through the TDC element using the Bmad-X tracking method.
+        Track particles through the TDC element using the Bmad-Standard tracking
+        method.
 
         :param incoming: Beam entering the element. Currently only supports
             `ParticleBeam`.
@@ -174,78 +175,61 @@ class TransverseDeflectingCavity(Element):
         """
         assert isinstance(
             incoming, ParticleBeam
-        ), "Drift-kick-drift tracking is currently only supported for `ParticleBeam`."
+        ), "Bmad-Standard tracking is currently only supported for `ParticleBeam`."
 
-        # Compute Bmad coordinates and p0c
-        x = incoming.x
-        px = incoming.px
-        y = incoming.y
-        py = incoming.py
-        tau = incoming.tau
-        delta = incoming.p
+        x, px, y, py, tau, delta = incoming.particles[..., :6].unbind(dim=-1)
         mc2 = incoming.species.mass_eV
 
-        z, pz, p0c = bmadx.cheetah_to_bmad_z_pz(tau, delta, incoming.energy, mc2)
+        p0c = (incoming.energy.square() - mc2.square()).sqrt()
 
-        x_offset = self.misalignment[..., 0]
-        y_offset = self.misalignment[..., 1]
+        x_offset, y_offset = self.misalignment.unbind(dim=-1)
 
-        # Begin Bmad-X tracking
-        x, px, y, py = bmadx.offset_particle_set(
+        x, px, y, py = bmad_standard.lab_to_element_coordinates(
             x_offset, y_offset, self.tilt, x, px, y, py
         )
 
-        x, y, z = bmadx.track_a_drift(self.length / 2.0, x, px, y, py, z, pz, p0c, mc2)
+        step_length = self.length / self.num_steps
+        half_step_length = step_length / 2.0
+        step_voltage = (
+            self.voltage
+            * -1.0
+            * incoming.species.num_elementary_charges
+            / p0c
+            / self.num_steps
+        ).unsqueeze(-1)
+        k_rf = (2.0 * torch.pi * self.frequency / speed_of_light).unsqueeze(-1)
+        frequency = self.frequency.unsqueeze(-1)
+        cavity_phase = self.phase.unsqueeze(-1)
 
-        voltage = self.voltage * -1 * incoming.species.num_elementary_charges / p0c
-        k_rf = 2.0 * torch.pi * self.frequency / speed_of_light
-        # Phase that the particle sees
-        phase = (
-            2.0
-            * torch.pi
-            * (
-                self.phase.unsqueeze(-1)
-                - (
-                    bmadx.particle_rf_time(z, pz, p0c, mc2)
-                    * self.frequency.unsqueeze(-1)
+        x, y, tau = bmad_standard.track_drift(
+            half_step_length, x, px, y, py, tau, delta, p0c, mc2
+        )
+
+        for step_idx in range(self.num_steps):
+            # Phase that the particle sees
+            phase = 2.0 * torch.pi * (cavity_phase - (tau / speed_of_light) * frequency)
+
+            px = px + step_voltage * phase.sin()
+            delta = delta + step_voltage * phase.cos() * k_rf * x
+
+            if step_idx < self.num_steps - 1:
+                x, y, tau = bmad_standard.track_drift(
+                    step_length, x, px, y, py, tau, delta, p0c, mc2
                 )
-            )
+
+        x, y, tau = bmad_standard.track_drift(
+            half_step_length, x, px, y, py, tau, delta, p0c, mc2
         )
 
-        # TODO: Assigning px to px is really bad practice and should be separated into
-        # two separate variables
-        px = px + voltage.unsqueeze(-1) * phase.sin()
-
-        beta_old = (
-            (1 + pz)
-            * p0c.unsqueeze(-1)
-            / (((1 + pz) * p0c.unsqueeze(-1)).square() + mc2.square()).sqrt()
-        )
-        E_old = (1 + pz) * p0c.unsqueeze(-1) / beta_old
-        E_new = E_old + voltage.unsqueeze(-1) * phase.cos() * k_rf.unsqueeze(
-            -1
-        ) * x * p0c.unsqueeze(-1)
-        pc = (E_new.square() - mc2.square()).sqrt()
-        beta = pc / E_new
-
-        pz = (pc - p0c.unsqueeze(-1)) / p0c.unsqueeze(-1)
-        z = z * beta / beta_old
-
-        x, y, z = bmadx.track_a_drift(self.length / 2.0, x, px, y, py, z, pz, p0c, mc2)
-
-        x, px, y, py = bmadx.offset_particle_unset(
+        x, px, y, py = bmad_standard.element_to_lab_coordinates(
             x_offset, y_offset, self.tilt, x, px, y, py
         )
-        # End of Bmad-X tracking
-
-        # Convert back to Cheetah coordinates
-        tau, delta, ref_energy = bmadx.bmad_to_cheetah_z_pz(z, pz, p0c, mc2)
 
         outgoing_beam = ParticleBeam(
             particles=torch.stack(
                 (x, px, y, py, tau, delta, torch.ones_like(x)), dim=-1
             ),
-            energy=ref_energy,
+            energy=incoming.energy,
             particle_charges=incoming.particle_charges,
             survival_probabilities=incoming.survival_probabilities,
             s=incoming.s + self.length,
