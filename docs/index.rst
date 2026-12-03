@@ -276,11 +276,18 @@ For Developers
 
 Activate your virtual environment. (Optional)
 
-Install the cheetah package as editable
+Install the cheetah package as editable with development dependencies (requires ``pip>=25.1.1``):
 
 .. code-block:: sh
 
-    pip install -e .
+    pip install --upgrade "pip>=25.1.1"
+    pip install -e ".[all]" --group dev
+
+To install without optional dependencies, run:
+
+.. code-block:: sh
+
+    pip install -e . --group dev
 
 We suggest installing pre-commit hooks to automatically conform with the code formatting in commits:
 
