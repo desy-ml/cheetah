@@ -17,7 +17,7 @@ def vectorized_histogram_2d(
     :param x2: Second coordinate tensor with shape `(*vector_shape, num_particles)`.
     :param bins: Single int or sequence of two ints specifying the number of
         bins along the `x1` and `x2` axes.
-    :param extent: Tensor of shape `(..., 2, 2)` or `(..., 4)` specifying
+    :param extent: Tensor of shape `(..., 2, 2)` specifying
         `[[x1_min, x1_max], [x2_min, x2_max]]`. If `None`, the extent is inferred from
         the minimum and maximum of `x1` and `x2`.
     :param weights: Optional weights, broadcastable with `x1`.
@@ -43,8 +43,6 @@ def vectorized_histogram_2d(
             ],
             dim=-2,
         )
-    elif extent.shape[-1] == 4:
-        extent = extent.unflatten(-1, (2, 2))
 
     x1_min = extent[..., 0, 0].unsqueeze(-1)
     x1_max = extent[..., 0, 1].unsqueeze(-1)

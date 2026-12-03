@@ -106,29 +106,6 @@ def test_inferred_extent():
     torch.testing.assert_close(actual, expected)
 
 
-def test_flat_extent():
-    """
-    Test that `vectorized_histogram_2d` accepts a flat `(4,)` extent tensor and matches
-    `torch.histogramdd`.
-    """
-    num_particles = 500
-    bins = (8, 6)
-    x1 = torch.rand(num_particles) * 2.0 - 1.0
-    x2 = torch.rand(num_particles) * 4.0 - 2.0
-    extent = torch.tensor([-1.0, 1.0, -2.0, 2.0])
-
-    actual = vectorized_histogram_2d(x1, x2, bins=bins, extent=extent)
-
-    expected, _ = torch.histogramdd(
-        torch.stack([x1, x2], dim=-1),
-        bins=list(bins),
-        range=extent.tolist(),
-    )
-
-    assert actual.shape == bins
-    torch.testing.assert_close(actual, expected)
-
-
 def test_out_of_bounds_particles():
     """Test that particles outside extent are excluded and boundary points included."""
     x1 = torch.tensor([-2.0, -1.0, 0.0, 1.0, 2.0])
