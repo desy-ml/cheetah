@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from typing import Self
 
 import torch
 from torch import nn
@@ -34,6 +35,14 @@ class Beam(ABC, nn.Module):
     # Number of dimensions (without vectorisation) of multi-dimensional attributes. All
     # others are assumed to be scalar (when not vectorised).
     UNVECTORIZED_NUM_ATTR_DIMS = {}
+
+    energy: torch.Tensor
+    species: Species
+    total_charge: torch.Tensor
+    s: torch.Tensor
+    survival_probabilities: torch.Tensor
+    mu: torch.Tensor
+    cov: torch.Tensor
 
     @classmethod
     @abstractmethod
@@ -72,7 +81,7 @@ class Beam(ABC, nn.Module):
         species: Species | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "Beam":
+    ) -> Self:
         """
         Create beam that with given beam parameters.
 
@@ -139,7 +148,7 @@ class Beam(ABC, nn.Module):
         species: Species | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "Beam":
+    ) -> Self:
         """
         Create a beam from twiss parameters.
 
@@ -170,16 +179,22 @@ class Beam(ABC, nn.Module):
     @classmethod
     @abstractmethod
     def from_ocelot(
-        cls, parray, device: torch.device = None, dtype: torch.dtype = None
-    ) -> "Beam":
+        cls,
+        parray,
+        device: torch.device | None = None,
+        dtype: torch.dtype | None = None,
+    ) -> Self:
         """Convert an Ocelot ParticleArray `parray` to a Cheetah Beam."""
         raise NotImplementedError
 
     @classmethod
     @abstractmethod
     def from_astra(
-        cls, path: str, device: torch.device = None, dtype: torch.dtype = None
-    ) -> "Beam":
+        cls,
+        path: str,
+        device: torch.device | None = None,
+        dtype: torch.dtype | None = None,
+    ) -> Self:
         """Load an Astra particle distribution as a Cheetah Beam."""
         raise NotImplementedError
 
@@ -217,7 +232,7 @@ class Beam(ABC, nn.Module):
         species: Species | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "Beam":
+    ) -> Self:
         """
         Create version of this beam that is transformed to new beam parameters.
 
@@ -567,7 +582,7 @@ class Beam(ABC, nn.Module):
         return []
 
     @abstractmethod
-    def clone(self) -> "Beam":
+    def clone(self) -> Self:
         """Return a cloned beam that does not share the underlying memory."""
         raise NotImplementedError
 
