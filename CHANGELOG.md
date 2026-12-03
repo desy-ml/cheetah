@@ -4,6 +4,8 @@
 
 ### 🚨 Breaking Changes
 
+- Change `Screen.extent` shape from `(4,)` to `(2, 2)` (see #680) (@jank324)
+
 ### 🚀 Features
 
 - Add support for vectorisation of `Screen` images when using `method="histogram"` by replacing PyTorch's `histogramdd` with Cheetah-native implementation (see #680) (@jp-ga, @jank324)
