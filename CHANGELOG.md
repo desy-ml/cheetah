@@ -1,8 +1,25 @@
 # Changelog
 
-## v0.8.5 [🚧 Work in Progress]
+## v0.8.6 [🚧 Work in Progress]
 
 ### 🚨 Breaking Changes
+
+- Change `Screen.extent` shape from `(4,)` to `(2, 2)` (see #680) (@jank324)
+
+### 🚀 Features
+
+- Add support for vectorisation of `Screen` images when using `method="histogram"` by replacing PyTorch's `histogramdd` with Cheetah-native implementation (see #680) (@jp-ga, @jank324)
+
+### 🐛 Bug fixes
+
+### 🐆 Other
+
+- Remove `workflow_dispatch` trigger from PyPI publish workflow and omit `v` prefix from GitHub release titles (see #736) (@jank324, @Hespe)
+- Add type checking with Pyrefly in CI, and resolve core type annotations across Beam and Element classes. (see #715) (@jank324)
+
+### 🌟 First Time Contributors
+
+## [v0.8.5](https://github.com/desy-ml/cheetah/releases/tag/v0.8.5) (2026-12-02)
 
 ### 🚀 Features
 
@@ -32,9 +49,7 @@
 - Migrate package configuration from `setup.py` to `pyproject.toml` (see #716, #723) (@jank324, @Hespe, @cr-xu)
 - Add `all` optional dependencies extra and recommend it in developer setup instructions (see #723) (@jank324, @cr-xu, @Hespe)
 - Update pre-commit hook versions to latest releases (see #723) (@jank324, @cr-xu, @Hespe)
-- Add type checking with Pyrefly in CI, and resolve core type annotations across Beam and Element classes. (see #715) (@jank324)
-
-### 🌟 First Time Contributors
+- Switch version management to dynamic VCS versioning via `setuptools-scm`, and add release automation workflow and script. (see #722) (@jank324)
 
 ## [v0.8.4](https://github.com/desy-ml/cheetah/releases/tag/v0.8.4) (2026-07-23)
 
