@@ -7,7 +7,7 @@ Utils
     :members:
     :undoc-members:
 
-.. automodule:: utils.drift_kick_drift
+.. automodule:: utils.bmad_standard
     :members:
     :undoc-members:
 

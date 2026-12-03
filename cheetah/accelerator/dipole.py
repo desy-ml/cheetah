@@ -7,7 +7,7 @@ from matplotlib.patches import Rectangle
 from cheetah.accelerator.element import Element
 from cheetah.particles import Beam, ParticleBeam, Species
 from cheetah.track_methods import base_rmatrix, base_ttensor, rotation_matrix
-from cheetah.utils import UniqueNameGenerator, cache_transfer_map, drift_kick_drift
+from cheetah.utils import UniqueNameGenerator, bmad_standard, cache_transfer_map
 from cheetah.utils.autograd import sqrta2minusbdiva
 
 generate_unique_name = UniqueNameGenerator(prefix="unnamed_element")
@@ -26,18 +26,18 @@ class Dipole(Element):
     :param gap: The magnet gap in meters. Note that in MAD and ELEGANT: HGAP = gap/2.
     :param gap_exit: The magnet gap at the exit in meters. Note that in MAD and
         ELEGANT: HGAP = gap/2. Only set if different from `gap`. Only used with
-        `"drift_kick_drift"` tracking method.
+        `"bmad_standard"` tracking method.
     :param fringe_integral: Fringe field integral (of the enterance face).
     :param fringe_integral_exit: Fringe field integral of the exit face. Only set if
-        different from `fringe_integral`. Only used with `"drift_kick_drift"` tracking
+        different from `fringe_integral`. Only used with `"bmad_standard"` tracking
         method.
-    :param fringe_at: Where to apply the fringe fields for `"drift_kick_drift"`
+    :param fringe_at: Where to apply the fringe fields for `"bmad_standard"`
         tracking. The available options are:
         - "neither": Do not apply fringe fields.
         - "entrance": Apply fringe fields at the entrance end.
         - "exit": Apply fringe fields at the exit end.
         - "both": Apply fringe fields at both ends.
-    :param fringe_type: Type of fringe field for `"drift_kick_drift"` tracking.
+    :param fringe_type: Type of fringe field for `"bmad_standard"` tracking.
         Currently only supports `"linear_edge"`.
     :param tracking_method: Method to use for tracking through the element.
     :param name: Unique identifier of the element.
@@ -53,7 +53,7 @@ class Dipole(Element):
     :param dtype: Data type of the element's tensors.
     """
 
-    supported_tracking_methods = ["linear", "second_order", "drift_kick_drift"]
+    supported_tracking_methods = ["linear", "second_order", "bmad_standard"]
 
     def __init__(
         self,
@@ -69,9 +69,7 @@ class Dipole(Element):
         fringe_integral_exit: torch.Tensor | None = None,
         fringe_at: Literal["neither", "entrance", "exit", "both"] = "both",
         fringe_type: Literal["linear_edge"] = "linear_edge",
-        tracking_method: Literal[
-            "linear", "second_order", "drift_kick_drift"
-        ] = "linear",
+        tracking_method: Literal["linear", "second_order", "bmad_standard"] = "linear",
         name: str | None = None,
         sanitize_name: bool | None = None,
         metadata: dict | None = None,
@@ -169,20 +167,20 @@ class Dipole(Element):
             return super()._track_first_order(incoming)
         elif self.tracking_method == "second_order":
             return super()._track_second_order(incoming)
-        elif self.tracking_method == "drift_kick_drift":
-            return self._track_drift_kick_drift(incoming)
+        elif self.tracking_method == "bmad_standard":
+            return self._track_bmad_standard(incoming)
         else:
             raise ValueError(
                 f"Invalid tracking method {self.tracking_method}. For element of type "
                 f"{self.__class__.__name__}, supported methods are "
                 f"{self.supported_tracking_methods}. NOTE: 'cheetah' and 'bmadx'"
                 " tracking methods have been deprecated and are no longer supported."
-                "Replace them with 'linear' and 'drift_kick_drift', respectively."
+                "Replace them with 'linear' and 'bmad_standard', respectively."
             )
 
-    def _track_drift_kick_drift(self, incoming: ParticleBeam) -> ParticleBeam:
+    def _track_bmad_standard(self, incoming: ParticleBeam) -> ParticleBeam:
         """
-        Track particles through the dipole element using the drift-kick-drift tracking
+        Track particles through the dipole element using the Bmad standard tracking
         method.
 
         :param incoming: Beam entering the element. Currently only supports
@@ -191,7 +189,7 @@ class Dipole(Element):
         """
         assert isinstance(
             incoming, ParticleBeam
-        ), "Drift-kick-drift tracking is currently only supported for `ParticleBeam`."
+        ), "Bmad standard tracking is currently only supported for `ParticleBeam`."
 
         # Zero constant for later use to save on tensor allocations
         zero = self.tilt.new_zeros(())
@@ -202,17 +200,17 @@ class Dipole(Element):
         p0c = (incoming.energy.square() - mc2.square()).sqrt()
         beta0 = p0c / incoming.energy
 
-        x, px, y, py = drift_kick_drift.lab_to_element_coordinates(
+        x, px, y, py = bmad_standard.lab_to_element_coordinates(
             zero, zero, self.tilt, x, px, y, py
         )
 
         if self.fringe_at == "entrance" or self.fringe_at == "both":
-            px, py = self._drift_kick_drift_fringe_linear("entrance", x, px, y, py)
-        x, px, y, py, tau = self._drift_kick_drift_body(x, px, y, py, tau, delta, beta0)
+            px, py = self._bmad_standard_fringe_linear("entrance", x, px, y, py)
+        x, px, y, py, tau = self._bmad_standard_body(x, px, y, py, tau, delta, beta0)
         if self.fringe_at == "exit" or self.fringe_at == "both":
-            px, py = self._drift_kick_drift_fringe_linear("exit", x, px, y, py)
+            px, py = self._bmad_standard_fringe_linear("exit", x, px, y, py)
 
-        x, px, y, py = drift_kick_drift.element_to_lab_coordinates(
+        x, px, y, py = bmad_standard.element_to_lab_coordinates(
             zero, zero, self.tilt, x, px, y, py
         )
 
@@ -231,7 +229,7 @@ class Dipole(Element):
         )
         return outgoing_beam
 
-    def _drift_kick_drift_body(
+    def _bmad_standard_body(
         self,
         x: torch.Tensor,
         px: torch.Tensor,
@@ -317,7 +315,7 @@ class Dipole(Element):
 
         return x_f, px_f, y_f, py, tau_f
 
-    def _drift_kick_drift_fringe_linear(
+    def _bmad_standard_fringe_linear(
         self,
         location: Literal["entrance", "exit"],
         x: torch.Tensor,

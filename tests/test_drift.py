@@ -41,16 +41,16 @@ def test_diverging_particle_beam():
 @pytest.mark.parametrize(
     "dtype", [torch.float32, torch.float64], ids=["float32", "float64"]
 )
-def test_drift_drift_kick_drift_tracking(dtype):
+def test_drift_bmad_standard_tracking(dtype):
     """
-    Test that the results of tracking through a drift with the `"drift_kick_drift"`
+    Test that the results of tracking through a drift with the `"bmad_standard"`
     tracking method match the results from Bmad-X.
     """
     incoming_beam = torch.load(
         "tests/resources/bmadx/incoming.pt", weights_only=False
     ).to(dtype)
     drift = cheetah.Drift(
-        length=torch.tensor(1.0), tracking_method="drift_kick_drift", dtype=dtype
+        length=torch.tensor(1.0), tracking_method="bmad_standard", dtype=dtype
     )
 
     # Run tracking

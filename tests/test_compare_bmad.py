@@ -34,7 +34,7 @@ atomic_mass_eV = (
         (
             cheetah.Drift(
                 length=torch.tensor(1.0),
-                tracking_method="drift_kick_drift",
+                tracking_method="bmad_standard",
                 dtype=torch.float64,
             )
         ),
@@ -51,7 +51,7 @@ atomic_mass_eV = (
                 gap_exit=torch.tensor(0.06),
                 fringe_at="both",
                 fringe_type="linear_edge",
-                tracking_method="drift_kick_drift",
+                tracking_method="bmad_standard",
                 dtype=torch.float64,
             )
         ),
@@ -59,7 +59,7 @@ atomic_mass_eV = (
             cheetah.Quadrupole(
                 length=torch.tensor(0.5),
                 k1=torch.tensor(1.0),
-                tracking_method="drift_kick_drift",
+                tracking_method="bmad_standard",
                 dtype=torch.float64,
             )
         ),
@@ -76,7 +76,7 @@ def test_different_species_in_different_elements(species, cheetah_element):
         weights_only=False,
     )
 
-    # Track with Cheetah using drift-kick-drift routines
+    # Track with Cheetah using Bmad standard routines
     outgoing = cheetah_element.track(incoming)
 
     # Load Bmad results

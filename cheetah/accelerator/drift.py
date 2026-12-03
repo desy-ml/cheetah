@@ -8,8 +8,8 @@ from cheetah.particles import Beam, ParticleBeam, Species
 from cheetah.track_methods import base_ttensor, drift_matrix
 from cheetah.utils import (
     UniqueNameGenerator,
+    bmad_standard,
     cache_transfer_map,
-    drift_kick_drift,
     merge_element_names,
 )
 
@@ -35,14 +35,12 @@ class Drift(Element):
     :param dtype: Data type of the element's tensors.
     """
 
-    supported_tracking_methods = ["linear", "second_order", "drift_kick_drift"]
+    supported_tracking_methods = ["linear", "second_order", "bmad_standard"]
 
     def __init__(
         self,
         length: torch.Tensor,
-        tracking_method: Literal[
-            "linear", "second_order", "drift_kick_drift"
-        ] = "linear",
+        tracking_method: Literal["linear", "second_order", "bmad_standard"] = "linear",
         name: str | None = None,
         sanitize_name: bool | None = None,
         metadata: dict | None = None,
@@ -92,20 +90,20 @@ class Drift(Element):
             return super()._track_first_order(incoming)
         elif self.tracking_method == "second_order":
             return super()._track_second_order(incoming)
-        elif self.tracking_method == "drift_kick_drift":
-            return self._track_drift_kick_drift(incoming)
+        elif self.tracking_method == "bmad_standard":
+            return self._track_bmad_standard(incoming)
         else:
             raise ValueError(
                 f"Invalid tracking method {self.tracking_method}. For element of type "
                 f"{self.__class__.__name__}, supported methods are "
                 f"{self.supported_tracking_methods}. NOTE: 'cheetah' and 'bmadx'"
                 " tracking methods have been deprecated and are no longer supported."
-                "Replace them with 'linear' and 'drift_kick_drift', respectively."
+                "Replace them with 'linear' and 'bmad_standard', respectively."
             )
 
-    def _track_drift_kick_drift(self, incoming: ParticleBeam) -> ParticleBeam:
+    def _track_bmad_standard(self, incoming: ParticleBeam) -> ParticleBeam:
         """
-        Track particles through the drift element using the drift-kick-drift tracking
+        Track particles through the drift element using the Bmad standard tracking
         method.
 
         :param incoming: Beam entering the element. Currently only supports
@@ -114,14 +112,14 @@ class Drift(Element):
         """
         assert isinstance(
             incoming, ParticleBeam
-        ), "Drift-kick-drift tracking is currently only supported for `ParticleBeam`."
+        ), "Bmad standard tracking is currently only supported for `ParticleBeam`."
 
         x, px, y, py, tau, delta = incoming.particles[..., :6].unbind(dim=-1)
         mc2 = incoming.species.mass_eV
 
         p0c = (incoming.energy.square() - mc2.square()).sqrt()
 
-        x, y, tau = drift_kick_drift.track_drift(
+        x, y, tau = bmad_standard.track_drift(
             self.length, x, px, y, py, tau, delta, p0c, mc2
         )
 
