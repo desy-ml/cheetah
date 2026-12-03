@@ -52,6 +52,7 @@ def vectorized_histogram_2d(
     inv_bin_width_x1 = num_bins_x1 / (x1_max - x1_min)
     inv_bin_width_x2 = num_bins_x2 / (x2_max - x2_min)
 
+    # Clamp keeps scatter indices valid, while out-of-bounds weights are zeroed below.
     bin_idx_x1 = (
         ((x1 - x1_min) * inv_bin_width_x1).floor().long().clamp(0, num_bins_x1 - 1)
     )
