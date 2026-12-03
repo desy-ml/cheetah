@@ -138,13 +138,15 @@ class Screen(Element):
 
     @property
     def extent(self) -> torch.Tensor:
+        """Extent of the screen in meters with shape `(2, 2)`."""
+        half_width = self.resolution[0] * self.pixel_size[0] / 2.0
+        half_height = self.resolution[1] * self.pixel_size[1] / 2.0
         return torch.stack(
             [
-                -self.resolution[0] * self.pixel_size[0] / 2,
-                self.resolution[0] * self.pixel_size[0] / 2,
-                -self.resolution[1] * self.pixel_size[1] / 2,
-                self.resolution[1] * self.pixel_size[1] / 2,
-            ]
+                torch.stack([-half_width, half_width], dim=-1),
+                torch.stack([-half_height, half_height], dim=-1),
+            ],
+            dim=-2,
         )
 
     @property
@@ -275,11 +277,11 @@ class Screen(Element):
                 loc=transverse_mu, covariance_matrix=transverse_cov
             )
 
-            left = self.extent[0]
-            right = self.extent[1]
+            left = self.extent[0, 0]
+            right = self.extent[0, 1]
             hstep = self.pixel_size[0] * self.binning
-            bottom = self.extent[2]
-            top = self.extent[3]
+            bottom = self.extent[1, 0]
+            top = self.extent[1, 1]
             vstep = self.pixel_size[1] * self.binning
             x, y = torch.meshgrid(
                 torch.arange(left, right, hstep),
@@ -297,7 +299,7 @@ class Screen(Element):
                     x1=read_beam.x,
                     x2=read_beam.y,
                     bins=self.effective_resolution,
-                    extent=self.extent.reshape(2, 2),
+                    extent=self.extent,
                     weights=weights,
                 ).mT
             elif self.method == "kde":
@@ -325,7 +327,7 @@ class Screen(Element):
                 image = cloud_in_cell_charge_deposition(
                     positions=torch.stack([broadcasted_x, broadcasted_y], dim=-1),
                     bins=self.effective_resolution,
-                    extent=self.extent.reshape(2, 2),
+                    extent=self.extent,
                     charges=broadcasted_weights,
                 ).mT
         else:
