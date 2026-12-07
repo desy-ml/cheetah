@@ -1,4 +1,5 @@
 import itertools
+from collections.abc import Sequence
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, Literal, Self
 
@@ -1505,7 +1506,7 @@ class ParticleBeam(Beam):
         bin_ranges: (
             Literal["same", "unit_same"]
             | tuple[float, float]
-            | list[tuple[float, float]]
+            | Sequence[tuple[float, float]]
             | None
         ) = None,
         plot_1d_kws: dict | None = None,
@@ -1567,7 +1568,7 @@ class ParticleBeam(Beam):
                 )
                 for i in range(full_tensor.shape[-2])
             ]
-        elif bin_ranges == "unit_same":
+        elif isinstance(bin_ranges, str) and bin_ranges == "unit_same":
             spacial_idxs = [
                 i
                 for i, dimension in enumerate(dimensions)
@@ -1623,21 +1624,15 @@ class ParticleBeam(Beam):
                 "p": unitless_bin_range,
             }
             resolved_bin_ranges = [bin_range_dict[d] for d in dimensions]
-        elif (
-            isinstance(bin_ranges, (list, tuple))
-            and len(bin_ranges) == 2
-            and isinstance(bin_ranges[0], (int, float))
-        ):
-            resolved_bin_ranges = [(float(bin_ranges[0]), float(bin_ranges[1]))] * len(
-                dimensions
-            )
         else:
-            assert isinstance(bin_ranges, (list, tuple))
-            resolved_bin_ranges = [
-                (float(r[0]), float(r[1]))
-                for r in bin_ranges
-                if isinstance(r, (list, tuple))
-            ]
+            bin_ranges_array = np.asarray(bin_ranges, dtype=float)
+            assert bin_ranges_array.shape in [(2,), (len(dimensions), 2)]
+            resolved_bin_ranges = (
+                [(float(bin_ranges_array[0]), float(bin_ranges_array[1]))]
+                * len(dimensions)
+                if bin_ranges_array.shape == (2,)
+                else [(float(r[0]), float(r[1])) for r in bin_ranges_array]
+            )
 
         # Plot diagonal 1D histograms on the diagonal
         diagonal_axs = [axs[i, i] for i, _ in enumerate(dimensions)]
