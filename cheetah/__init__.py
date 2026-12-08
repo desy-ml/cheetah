@@ -17,6 +17,7 @@ from .accelerator import (  # noqa: F401
     Element,
     HorizontalCorrector,
     Marker,
+    Overlay,
     Patch,
     Quadrupole,
     RBend,
