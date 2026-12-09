@@ -812,7 +812,7 @@ class ParticleBeam(Beam):
         )
 
     @classmethod
-    def from_ocelot(  # type: ignore[override]
+    def from_ocelot(
         cls,
         parray,
         device: torch.device | None = None,
@@ -845,7 +845,7 @@ class ParticleBeam(Beam):
         )
 
     @classmethod
-    def from_astra(  # type: ignore[override]
+    def from_astra(
         cls,
         path: str,
         device: torch.device | None = None,
@@ -1047,7 +1047,7 @@ class ParticleBeam(Beam):
 
         return particle_group
 
-    def transformed_to(  # type: ignore[override]
+    def transformed_to(
         self,
         mu_x: torch.Tensor | None = None,
         mu_px: torch.Tensor | None = None,
