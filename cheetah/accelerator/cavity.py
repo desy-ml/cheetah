@@ -109,16 +109,6 @@ class Cavity(Element):
         phi = self.phase.deg2rad()
 
         tm = self.first_order_transfer_map(incoming.energy, incoming.species)
-        outgoing_mu: torch.Tensor | None = None
-        outgoing_cov: torch.Tensor | None = None
-        outgoing_particles: torch.Tensor | None = None
-        if isinstance(incoming, ParameterBeam):
-            outgoing_mu = (tm @ incoming.mu.unsqueeze(-1)).squeeze(-1)
-            outgoing_cov = tm @ incoming.cov @ tm.mT
-        elif isinstance(incoming, ParticleBeam):
-            outgoing_particles = incoming.particles @ tm.mT
-        else:
-            raise TypeError(f"Parameter incoming is of invalid type {type(incoming)}")
 
         delta_energy = (
             self.voltage * phi.cos() * incoming.species.num_elementary_charges * -1
@@ -133,34 +123,6 @@ class Cavity(Element):
         gamma1, _, beta1 = compute_relativistic_factors(
             outgoing_energy, incoming.species.mass_eV
         )
-
-        if isinstance(incoming, ParameterBeam):
-            assert outgoing_mu is not None and outgoing_cov is not None
-            outgoing_mu[..., 5] = incoming.mu[..., 5] * incoming.energy * beta0 / (
-                outgoing_energy * beta1
-            ) + self.voltage * beta0 / (outgoing_energy * beta1) * (
-                (-incoming.mu[..., 4] * beta0 * k + phi).cos() - phi.cos()
-            )
-            outgoing_cov[..., 5, 5] = incoming.cov[..., 5, 5]
-        elif isinstance(incoming, ParticleBeam):
-            assert outgoing_particles is not None
-            outgoing_particles[..., 5] = incoming.particles[
-                ..., 5
-            ] * incoming.energy.unsqueeze(-1) * beta0.unsqueeze(-1) / (
-                outgoing_energy.unsqueeze(-1) * beta1.unsqueeze(-1)
-            ) + self.voltage.unsqueeze(
-                -1
-            ) * beta0.unsqueeze(
-                -1
-            ) / (
-                outgoing_energy.unsqueeze(-1) * beta1.unsqueeze(-1)
-            ) * (
-                (
-                    -incoming.particles[..., 4] * beta0.unsqueeze(-1) * k.unsqueeze(-1)
-                    + phi.unsqueeze(-1)
-                ).cos()
-                - phi.cos().unsqueeze(-1)
-            )
 
         dgamma = self.voltage / incoming.species.mass_eV
 
@@ -212,7 +174,16 @@ class Cavity(Element):
             )
 
         if isinstance(incoming, ParameterBeam):
-            assert outgoing_mu is not None and outgoing_cov is not None
+            outgoing_mu = (tm @ incoming.mu.unsqueeze(-1)).squeeze(-1)
+            outgoing_cov = tm @ incoming.cov @ tm.mT
+
+            outgoing_mu[..., 5] = incoming.mu[..., 5] * incoming.energy * beta0 / (
+                outgoing_energy * beta1
+            ) + self.voltage * beta0 / (outgoing_energy * beta1) * (
+                (-incoming.mu[..., 4] * beta0 * k + phi).cos() - phi.cos()
+            )
+            outgoing_cov[..., 5, 5] = incoming.cov[..., 5, 5]
+
             outgoing_mu[..., 4] = outgoing_mu[..., 4] + (
                 T566 * incoming.mu[..., 5].square()
                 + T556 * incoming.mu[..., 4] * incoming.mu[..., 5]
@@ -229,19 +200,8 @@ class Cavity(Element):
                 + T555 * incoming.cov[..., 4, 4].square()
             )
             outgoing_cov[..., 5, 4] = outgoing_cov[..., 4, 5]
-        elif isinstance(incoming, ParticleBeam):
-            assert outgoing_particles is not None
-            outgoing_particles[..., 4] = outgoing_particles[..., 4] + (
-                T566.unsqueeze(-1) * incoming.particles[..., 5].square()
-                + T556.unsqueeze(-1)
-                * incoming.particles[..., 4]
-                * incoming.particles[..., 5]
-                + T555.unsqueeze(-1) * incoming.particles[..., 4].square()
-            )
 
-        if isinstance(incoming, ParameterBeam):
-            assert outgoing_mu is not None and outgoing_cov is not None
-            outgoing = ParameterBeam(
+            return ParameterBeam(
                 mu=outgoing_mu,
                 cov=outgoing_cov,
                 energy=outgoing_energy,
@@ -251,10 +211,36 @@ class Cavity(Element):
                 device=outgoing_mu.device,
                 dtype=outgoing_mu.dtype,
             )
-            return outgoing
         elif isinstance(incoming, ParticleBeam):
-            assert outgoing_particles is not None
-            outgoing = ParticleBeam(
+            outgoing_particles = incoming.particles @ tm.mT
+
+            outgoing_particles[..., 5] = incoming.particles[
+                ..., 5
+            ] * incoming.energy.unsqueeze(-1) * beta0.unsqueeze(-1) / (
+                outgoing_energy.unsqueeze(-1) * beta1.unsqueeze(-1)
+            ) + self.voltage.unsqueeze(
+                -1
+            ) * beta0.unsqueeze(
+                -1
+            ) / (
+                outgoing_energy.unsqueeze(-1) * beta1.unsqueeze(-1)
+            ) * (
+                (
+                    -incoming.particles[..., 4] * beta0.unsqueeze(-1) * k.unsqueeze(-1)
+                    + phi.unsqueeze(-1)
+                ).cos()
+                - phi.cos().unsqueeze(-1)
+            )
+
+            outgoing_particles[..., 4] = outgoing_particles[..., 4] + (
+                T566.unsqueeze(-1) * incoming.particles[..., 5].square()
+                + T556.unsqueeze(-1)
+                * incoming.particles[..., 4]
+                * incoming.particles[..., 5]
+                + T555.unsqueeze(-1) * incoming.particles[..., 4].square()
+            )
+
+            return ParticleBeam(
                 particles=outgoing_particles,
                 energy=outgoing_energy,
                 particle_charges=incoming.particle_charges,
@@ -264,7 +250,8 @@ class Cavity(Element):
                 device=outgoing_particles.device,
                 dtype=outgoing_particles.dtype,
             )
-            return outgoing
+        else:
+            raise TypeError(f"Parameter incoming is of invalid type {type(incoming)}")
 
     def _cavity_rmatrix(self, energy: torch.Tensor, species: Species) -> torch.Tensor:
         """Produces an R-matrix for a cavity when it is on, i.e. voltage > 0.0."""
