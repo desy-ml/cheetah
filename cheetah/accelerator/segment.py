@@ -553,11 +553,6 @@ class Segment(Element):
         lengths = [element.length for element in self.elements]
         return reduce(torch.add, lengths)
 
-    @length.setter
-    def length(self, value: torch.Tensor) -> None:
-        """Prevent setting length directly since it is computed from elements."""
-        raise AttributeError("Cannot set length of Segment directly.")
-
     def first_order_transfer_map(
         self, energy: torch.Tensor, species: Species
     ) -> torch.Tensor:
