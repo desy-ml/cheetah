@@ -556,15 +556,10 @@ class Segment(Element):
     def first_order_transfer_map(
         self, energy: torch.Tensor, species: Species
     ) -> torch.Tensor:
-        if self.is_skippable:
-            tm = torch.eye(7, device=energy.device, dtype=energy.dtype)
-            for element in self.elements:
-                tm = element.first_order_transfer_map(energy, species) @ tm
-            return tm
-        else:
-            raise NotImplementedError(
-                "First order transfer map is not defined for non-skippable segments."
-            )
+        tm = torch.eye(7, device=energy.device, dtype=energy.dtype)
+        for element in self.elements:
+            tm = element.first_order_transfer_map(energy, species) @ tm
+        return tm
 
     def track(self, incoming: Beam) -> Beam:
         if self.is_skippable:
