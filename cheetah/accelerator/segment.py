@@ -786,7 +786,7 @@ class Segment(Element):
         # function without an incoming beam.
         plot_ss = (
             s_positions[
-                squash_index_for_unavailable_dims(vector_idx or (), s_positions.shape)
+                squash_index_for_unavailable_dims(vector_idx, s_positions.shape)
             ]
             if s_positions.dim() > 1
             else s_positions

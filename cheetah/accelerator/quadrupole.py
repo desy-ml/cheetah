@@ -314,18 +314,21 @@ class Quadrupole(Element):
     ) -> plt.Axes:
         ax = ax or plt.subplot(111)
 
-        v_idx = vector_idx or ()
         plot_k1 = (
-            self.k1[squash_index_for_unavailable_dims(v_idx, self.k1.shape)]
+            self.k1[squash_index_for_unavailable_dims(vector_idx, self.k1.shape)]
             if len(self.k1.shape) > 0
             else self.k1
         )
 
         plot_s = (
-            s[squash_index_for_unavailable_dims(v_idx, s.shape)] if s.dim() > 0 else s
+            s[squash_index_for_unavailable_dims(vector_idx, s.shape)]
+            if s.dim() > 0
+            else s
         )
         plot_length = (
-            self.length[squash_index_for_unavailable_dims(v_idx, self.length.shape)]
+            self.length[
+                squash_index_for_unavailable_dims(vector_idx, self.length.shape)
+            ]
             if len(self.length.shape) > 0
             else self.length
         )
