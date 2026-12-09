@@ -1,4 +1,5 @@
 from abc import ABC, abstractmethod
+from typing import Self
 
 import torch
 from torch import nn
@@ -34,6 +35,14 @@ class Beam(ABC, nn.Module):
     # Number of dimensions (without vectorisation) of multi-dimensional attributes. All
     # others are assumed to be scalar (when not vectorised).
     UNVECTORIZED_NUM_ATTR_DIMS = {}
+
+    energy: torch.Tensor
+    species: Species
+    total_charge: torch.Tensor
+    s: torch.Tensor
+    survival_probabilities: torch.Tensor
+    mu: torch.Tensor
+    cov: torch.Tensor
 
     @classmethod
     @abstractmethod
@@ -72,7 +81,7 @@ class Beam(ABC, nn.Module):
         species: Species | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "Beam":
+    ) -> Self:
         """
         Create beam that with given beam parameters.
 
@@ -139,7 +148,7 @@ class Beam(ABC, nn.Module):
         species: Species | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "Beam":
+    ) -> Self:
         """
         Create a beam from twiss parameters.
 
@@ -170,16 +179,22 @@ class Beam(ABC, nn.Module):
     @classmethod
     @abstractmethod
     def from_ocelot(
-        cls, parray, device: torch.device = None, dtype: torch.dtype = None
-    ) -> "Beam":
+        cls,
+        parray,
+        device: torch.device | None = None,
+        dtype: torch.dtype | None = None,
+    ) -> Self:
         """Convert an Ocelot ParticleArray `parray` to a Cheetah Beam."""
         raise NotImplementedError
 
     @classmethod
     @abstractmethod
     def from_astra(
-        cls, path: str, device: torch.device = None, dtype: torch.dtype = None
-    ) -> "Beam":
+        cls,
+        path: str,
+        device: torch.device | None = None,
+        dtype: torch.dtype | None = None,
+    ) -> Self:
         """Load an Astra particle distribution as a Cheetah Beam."""
         raise NotImplementedError
 
@@ -197,27 +212,10 @@ class Beam(ABC, nn.Module):
         sigma_py: torch.Tensor | None = None,
         sigma_tau: torch.Tensor | None = None,
         sigma_p: torch.Tensor | None = None,
-        cov_xpx: torch.Tensor | None = None,
-        cov_ypy: torch.Tensor | None = None,
-        cov_taup: torch.Tensor | None = None,
-        cov_xp: torch.Tensor | None = None,
-        cov_pxp: torch.Tensor | None = None,
-        cov_yp: torch.Tensor | None = None,
-        cov_pyp: torch.Tensor | None = None,
-        cov_xy: torch.Tensor | None = None,
-        cov_xpy: torch.Tensor | None = None,
-        cov_xtau: torch.Tensor | None = None,
-        cov_pxy: torch.Tensor | None = None,
-        cov_pxpy: torch.Tensor | None = None,
-        cov_pxtau: torch.Tensor | None = None,
-        cov_ytau: torch.Tensor | None = None,
-        cov_pytau: torch.Tensor | None = None,
         energy: torch.Tensor | None = None,
         total_charge: torch.Tensor | None = None,
         species: Species | None = None,
-        device: torch.device | None = None,
-        dtype: torch.dtype | None = None,
-    ) -> "Beam":
+    ) -> Self:
         """
         Create version of this beam that is transformed to new beam parameters.
 
@@ -237,26 +235,9 @@ class Beam(ABC, nn.Module):
             in meters.
         :param sigma_p: Sigma of the particle distribution in p direction,
             dimensionless.
-        :param cov_xpx: Covariance between x and px.
-        :param cov_ypy: Covariance between y and py.
-        :param cov_taup: Covariance between tau and p.
-        :param cov_xp: Covariance between x and p.
-        :param cov_pxp: Covariance between px and p.
-        :param cov_yp: Covariance between y and p.
-        :param cov_pyp: Covariance between py and p.
-        :param cov_xy: Covariance between x and y.
-        :param cov_xpy: Covariance between x and py.
-        :param cov_xtau: Covariance between x and tau.
-        :param cov_pxy: Covariance between px and y.
-        :param cov_pxpy: Covariance between px and py.
-        :param cov_pxtau: Covariance between px and tau.
-        :param cov_ytau: Covariance between y and tau.
-        :param cov_pytau: Covariance between py and tau.
         :param energy: Reference energy of the beam in eV.
         :param total_charge: Total charge of the beam in C.
         :param species: Particle species of the beam.
-        :param device: Device that the beam creates its tensors on.
-        :param dtype: Data type of the tensors created by the beam.
         """
         raise NotImplementedError
 
@@ -567,7 +548,7 @@ class Beam(ABC, nn.Module):
         return []
 
     @abstractmethod
-    def clone(self) -> "Beam":
+    def clone(self) -> Self:
         """Return a cloned beam that does not share the underlying memory."""
         raise NotImplementedError
 

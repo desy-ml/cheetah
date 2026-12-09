@@ -1,7 +1,7 @@
 import warnings
 from abc import ABC, abstractmethod
 from copy import deepcopy
-from typing import Any
+from typing import Any, Self
 
 import matplotlib.pyplot as plt
 import torch
@@ -30,6 +30,11 @@ class Element(ABC, nn.Module):
     :param device: Device on which to create the element's tensors.
     :param dtype: Data type of the element's tensors.
     """
+
+    name: str
+    metadata: dict
+    length: torch.Tensor
+    _cache: dict[str, Any]
 
     def __init__(
         self,
@@ -320,7 +325,7 @@ class Element(ABC, nn.Module):
             if isinstance(getattr(self, feature), torch.Tensor)
         ]
 
-    def clone(self) -> "Element":
+    def clone(self) -> Self:
         """Create a copy of the element which does not share the underlying memory."""
         return self.__class__(
             **{
@@ -374,7 +379,10 @@ class Element(ABC, nn.Module):
 
     @abstractmethod
     def plot(
-        self, s: float, vector_idx: tuple | None = None, ax: plt.Axes | None = None
+        self,
+        s: torch.Tensor,
+        vector_idx: tuple | None = None,
+        ax: plt.Axes | None = None,
     ) -> plt.Axes:
         """
         Plot a representation of this element into a `matplotlib` Axes at position `s`.

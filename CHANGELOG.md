@@ -15,6 +15,7 @@
 ### 🐆 Other
 
 - Remove `workflow_dispatch` trigger from PyPI publish workflow and omit `v` prefix from GitHub release titles (see #736) (@jank324, @Hespe)
+- Add type checking with Pyrefly in CI, and resolve core type annotations across Beam and Element classes. (see #715) (@jank324)
 
 ### 🌟 First Time Contributors
 
