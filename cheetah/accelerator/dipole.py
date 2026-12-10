@@ -195,10 +195,7 @@ class Dipole(Element):
         zero = self.tilt.new_zeros(())
 
         x, px, y, py, tau, delta = incoming.particles[..., :6].unbind(dim=-1)
-        mc2 = incoming.species.mass_eV
-
-        p0c = (incoming.energy.square() - mc2.square()).sqrt()
-        beta0 = p0c / incoming.energy
+        beta0 = incoming.relativistic_beta
 
         x, px, y, py = bmad_standard.lab_to_element_coordinates(
             zero, zero, self.tilt, x, px, y, py
