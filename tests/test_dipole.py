@@ -105,7 +105,7 @@ def test_dipole_vectorized_execution(DipoleType):
 @pytest.mark.parametrize(
     "dtype", [torch.float32, torch.float64], ids=["float32", "float64"]
 )
-def test_dipole_drift_kick_drift_tracking(dtype):
+def test_dipole_bmad_standard_tracking(dtype):
     """
     Test that the results of tracking through a dipole with the `"bmad_standard"`
     tracking method match the results from Bmad-X.
@@ -150,9 +150,9 @@ def test_dipole_drift_kick_drift_tracking(dtype):
     )
 
 
-def test_drift_kick_drift_zero_angle():
+def test_bmad_standard_zero_angle():
     """
-    Test that a dipole with zero angle using the drift-kick-drift tracking method works
+    Test that a dipole with zero angle using the Bmad-Standard tracking method works
     at all.
 
     There was a bug in the past where a division by zero due to the angle being zero

@@ -22,7 +22,7 @@ def test_transverse_deflecting_cavity_off(tracking_method):
         num_steps=1,  # Made explicit to fix the number of drifts needed below.
     )
 
-    # Drift-kick-drift tracking applies two half drifts which are not identical to one
+    # Bmad-Standard tracking applies two half drifts which are not identical to one
     # full length drift. This behaviour is reproduced here. Irrelevant for linear
     # tracking.
     half_drift = cheetah.Drift(length=length / 2.0, tracking_method=tracking_method)
@@ -37,7 +37,7 @@ def test_transverse_deflecting_cavity_off(tracking_method):
 @pytest.mark.parametrize(
     "dtype", [torch.float32, torch.float64], ids=["float32", "float64"]
 )
-def test_transverse_deflecting_cavity_drift_kick_drift_tracking(dtype):
+def test_transverse_deflecting_cavity_bmad_standard_tracking(dtype):
     """
     Test that the results of tracking through a TDC with the `"bmad_standard"`
         tracking method match the results from Bmad-X.

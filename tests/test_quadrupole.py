@@ -172,7 +172,7 @@ def test_quadrupole_length_multiple_vector_dimensions():
 @pytest.mark.parametrize(
     "dtype", [torch.float32, torch.float64], ids=["float32", "float64"]
 )
-def test_quadrupole_drift_kick_drift_tracking(dtype):
+def test_quadrupole_bmad_standard_tracking(dtype):
     """
     Test that the results of tracking through a quadrupole with the `"bmad_standard"`
     tracking method match the results from Bmad-X.
