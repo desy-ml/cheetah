@@ -202,7 +202,7 @@ class TransverseDeflectingCavity(Element):
         cavity_phase = self.phase.unsqueeze(-1)
 
         x, y, tau = bmad_standard.track_drift(
-            half_step_length, x, px, y, py, tau, delta, p0c, mc2
+            half_step_length, x, px, y, py, tau, delta, incoming.energy, mc2
         )
 
         for step_idx in range(self.num_steps):
@@ -214,11 +214,19 @@ class TransverseDeflectingCavity(Element):
 
             if step_idx < self.num_steps - 1:
                 x, y, tau = bmad_standard.track_drift(
-                    step_length, x, px, y, py, tau, delta, p0c, mc2
+                    step_length,
+                    x,
+                    px,
+                    y,
+                    py,
+                    tau,
+                    delta,
+                    incoming.energy,
+                    mc2,
                 )
 
         x, y, tau = bmad_standard.track_drift(
-            half_step_length, x, px, y, py, tau, delta, p0c, mc2
+            half_step_length, x, px, y, py, tau, delta, incoming.energy, mc2
         )
 
         x, px, y, py = bmad_standard.element_to_lab_coordinates(

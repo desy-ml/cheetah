@@ -171,7 +171,7 @@ def track_drift(
     py: torch.Tensor,
     tau: torch.Tensor,
     delta: torch.Tensor,
-    p0c: torch.Tensor,
+    energy0: torch.Tensor,
     mc2: float | torch.Tensor,
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     """
@@ -184,14 +184,14 @@ def track_drift(
     :param py: Normalized vertical momentum.
     :param tau: Longitudinal time-like position tau = -c * dt [m].
     :param delta: Relative momentum deviation delta = (p - p0) / p0.
-    :param p0c: Reference particle momentum times speed of light [eV].
+    :param energy0: Reference particle energy [eV].
     :param mc2: Particle rest mass energy [eV].
     :return: Updated coordinates (x, y, tau) [m].
     """
     length = length.unsqueeze(-1)
-    p0c = p0c.unsqueeze(-1)
+    energy0 = energy0.unsqueeze(-1)
+    p0c = (energy0.square() - mc2.square()).sqrt()
 
-    energy0 = (p0c.square() + mc2.square()).sqrt()
     energy = energy0 + delta * p0c
     pc = (energy.square() - mc2.square()).sqrt()
     beta = pc / energy

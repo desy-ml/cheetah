@@ -115,12 +115,17 @@ class Drift(Element):
         ), "Bmad-Standard tracking is currently only supported for `ParticleBeam`."
 
         x, px, y, py, tau, delta = incoming.particles[..., :6].unbind(dim=-1)
-        mc2 = incoming.species.mass_eV
-
-        p0c = (incoming.energy.square() - mc2.square()).sqrt()
 
         x, y, tau = bmad_standard.track_drift(
-            self.length, x, px, y, py, tau, delta, p0c, mc2
+            self.length,
+            x,
+            px,
+            y,
+            py,
+            tau,
+            delta,
+            incoming.energy,
+            incoming.species.mass_eV,
         )
 
         # Broadcast to align their shapes so that they can be stacked
