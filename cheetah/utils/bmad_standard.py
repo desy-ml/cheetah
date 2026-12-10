@@ -67,35 +67,52 @@ def element_to_lab_coordinates(
     return x_lab, px_lab, y_lab, py_lab
 
 
-def longitudinal_kinematics(
-    delta: torch.Tensor,
-    energy0: torch.Tensor,
-    mc2: float | torch.Tensor,
-) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
+def low_energy_z_correction(
+    pz: torch.Tensor,
+    p0c: torch.Tensor,
+    mc2: torch.Tensor,
+    ds: torch.Tensor,
+) -> torch.Tensor:
     """
-    Computes normalised momentum, particle beta, and low-energy path-length factor
-    directly from Cheetah's energy deviation `delta`.
+    Computes the longitudinal coordinate correction for particles with speed < c.
 
-    :param delta: Relative energy deviation delta = (E - E0) / (p0 c).
-    :param energy0: Reference particle energy [eV].
+    For small momentum deviations `pz`, a Taylor expansion is used to avoid
+    loss of precision from catastrophic cancellation when computing `beta - beta0`.
+
+    :param pz: Relative longitudinal momentum deviation delta = (p - p0) / p0.
+    :param p0c: Reference particle momentum times speed of light [eV].
     :param mc2: Particle rest mass energy [eV].
-    :return: Tuple `(p_norm, beta, dz_low_factor)` where
-        `dz_low = length * dz_low_factor`.
+    :param ds: Step length along the reference trajectory [m].
+    :return: Longitudinal position change dz [m].
     """
-    energy0 = energy0.unsqueeze(-1)
-    p0c = (energy0.square() - mc2.square()).sqrt()
+    p0c = p0c.unsqueeze(-1)
+    energy0 = (p0c.square() + mc2.square()).sqrt()
+    beta0 = p0c / energy0
+    beta0_squared = beta0.square()
+    inverse_gamma0_squared = (mc2 / energy0).square()
 
-    delta_p0c = delta * p0c
-    energy = energy0 + delta_p0c
-    pc = (energy.square() - mc2.square()).sqrt()
-    beta = pc / energy
-    p_norm = pc / p0c
-    dz_low_factor = sqrt1pm1(
-        (mc2.square() * delta_p0c * (2.0 * energy0 + delta_p0c))
-        / (p0c * energy).square()
+    # Relativistic beta for each particle
+    pc = (1.0 + pz) * p0c
+    beta = pc / (pc.square() + mc2.square()).sqrt()
+
+    # Threshold criterion for Taylor expansion regime
+    criterion = mc2 * (beta0 * pz).square()
+    threshold = 3.0e-7 * energy0
+
+    dz_taylor = (
+        pz
+        * (
+            1.0
+            - 1.5 * pz * beta0_squared
+            + pz.square()
+            * beta0_squared
+            * (2.0 * beta0_squared - 0.5 * inverse_gamma0_squared)
+        )
+        * inverse_gamma0_squared
     )
+    dz_exact = (beta - beta0) / beta0
 
-    return p_norm, beta, dz_low_factor
+    return ds.unsqueeze(-1) * torch.where(criterion < threshold, dz_taylor, dz_exact)
 
 
 def quadrupole_coefficients(
@@ -166,20 +183,30 @@ def track_drift(
     :param y: Vertical position [m].
     :param py: Normalized vertical momentum.
     :param tau: Longitudinal time-like position tau = -c * dt [m].
-    :param delta: Relative energy deviation delta = (E - E0) / (p0 c).
+    :param delta: Relative momentum deviation delta = (p - p0) / p0.
     :param energy0: Reference particle energy [eV].
     :param mc2: Particle rest mass energy [eV].
     :return: Updated coordinates (x, y, tau) [m].
     """
     length = length.unsqueeze(-1)
-    p_norm, beta, dz_low_factor = longitudinal_kinematics(delta, energy0, mc2)
+    energy0 = energy0.unsqueeze(-1)
+    p0c = (energy0.square() - mc2.square()).sqrt()
+
+    energy = energy0 + delta * p0c
+    pc = (energy.square() - mc2.square()).sqrt()
+    beta = pc / energy
+    p_norm = pc / p0c
+    pz = p_norm - 1.0
 
     px_dir = px / p_norm
     py_dir = py / p_norm
     pxy_squared = px_dir.square() + py_dir.square()
     pl = (1.0 - pxy_squared).sqrt()
 
-    dz = length * (dz_low_factor + sqrt1pm1(-pxy_squared) / pl)
+    dz = length * (
+        sqrt1pm1((mc2.square() * (2.0 * pz + pz.square())) / energy.square())
+        + sqrt1pm1(-pxy_squared) / pl
+    )
 
     x_out = x + length * px_dir / pl
     y_out = y + length * py_dir / pl

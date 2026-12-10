@@ -173,11 +173,14 @@ class Quadrupole(Element):
         ), "Bmad-Standard tracking is currently only supported for `ParticleBeam`."
 
         x, px, y, py, tau, delta = incoming.particles[..., :6].unbind(dim=-1)
-        p_norm, beta, dz_low_factor = bmad_standard.longitudinal_kinematics(
-            delta,
-            incoming.energy,
-            incoming.species.mass_eV,
-        )
+        mc2 = incoming.species.mass_eV
+
+        p0c = (incoming.energy.square() - mc2.square()).sqrt()
+        energy = incoming.energy.unsqueeze(-1) + delta * p0c.unsqueeze(-1)
+        p = (energy.square() - mc2.square()).sqrt()
+        beta = p / energy
+        p_norm = p / p0c.unsqueeze(-1)
+        pz = p_norm - 1.0
 
         x_offset, y_offset = self.misalignment.unbind(dim=-1)
 
@@ -192,7 +195,7 @@ class Quadrupole(Element):
         ty, dzy = bmad_standard.quadrupole_coefficients(
             effective_k1, self.length, p_norm
         )
-        dz_low = self.length.unsqueeze(-1) * dz_low_factor
+        dz_low = bmad_standard.low_energy_z_correction(pz, p0c, mc2, self.length)
 
         dz_geometric = (
             dzx[0] * x.square()
