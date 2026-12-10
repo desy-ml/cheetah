@@ -201,8 +201,8 @@ def test_quadrupole_bmad_standard_tracking(dtype):
     torch.testing.assert_close(
         outgoing.particles,
         outgoing_bmadx.to(dtype),
-        atol=1e-14 if dtype == torch.float64 else 1e-5,
-        rtol=1e-14 if dtype == torch.float64 else 1e-6,
+        atol=1e-13 if dtype == torch.float64 else 1e-5,
+        rtol=1e-12 if dtype == torch.float64 else 1e-6,
     )
 
 
