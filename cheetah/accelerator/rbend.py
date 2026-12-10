@@ -20,18 +20,18 @@ class RBend(Dipole):
     :param gap: The magnet gap in meters. Note that in MAD and ELEGANT: HGAP = gap/2.
     :param gap_exit: The magnet gap at the exit in meters. Note that in MAD and
         ELEGANT: HGAP = gap/2. Only set if different from `gap`. Only used with
-        `"drift_kick_drift"` tracking method.
+        `"bmad_standard"` tracking method.
     :param fringe_integral: Fringe field integral (of the enterance face).
     :param fringe_integral_exit: Fringe field integral of the exit face. Only set if
-        different from `fringe_integral`. Only used with `"drift_kick_drift"` tracking
+        different from `fringe_integral`. Only used with `"bmad_standard"` tracking
         method.
-    :param fringe_at: Where to apply the fringe fields for `"drift_kick_drift"`
+    :param fringe_at: Where to apply the fringe fields for `"bmad_standard"`
         tracking. The available options are:
         - "neither": Do not apply fringe fields.
         - "entrance": Apply fringe fields at the entrance end.
         - "exit": Apply fringe fields at the exit end.
         - "both": Apply fringe fields at both ends.
-    :param fringe_type: Type of fringe field for `"drift_kick_drift"` tracking.
+    :param fringe_type: Type of fringe field for `"bmad_standard"` tracking.
         Currently only supports `"linear_edge"`.
     :param name: Unique identifier of the element.
     :param sanitize_name: Whether to sanitise the name to be a valid Python variable
@@ -60,9 +60,7 @@ class RBend(Dipole):
         fringe_integral_exit: torch.Tensor | None = None,
         fringe_at: Literal["neither", "entrance", "exit", "both"] = "both",
         fringe_type: Literal["linear_edge"] = "linear_edge",
-        tracking_method: Literal[
-            "linear", "second_order", "drift_kick_drift"
-        ] = "linear",
+        tracking_method: Literal["linear", "second_order", "bmad_standard"] = "linear",
         name: str | None = None,
         sanitize_name: bool | None = None,
         metadata: dict | None = None,

@@ -16,7 +16,7 @@ from .resources import ARESlatticeStage3v1_9 as ares
     [
         (cheetah.ParticleBeam, "linear"),
         (cheetah.ParticleBeam, "second_order"),
-        (cheetah.ParticleBeam, "drift_kick_drift"),
+        (cheetah.ParticleBeam, "bmad_standard"),
         pytest.param(
             cheetah.ParameterBeam,
             "linear",
