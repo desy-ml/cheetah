@@ -9,6 +9,7 @@
 ### 🚀 Features
 
 - Add support for vectorisation of `Screen` images when using `method="histogram"` by replacing PyTorch's `histogramdd` with Cheetah-native implementation (see #680) (@jp-ga, @jank324)
+- Import thin Bmad `multipole` elements with `k1l` and `t1` including the boolean skew convention (see desy-ml/cheetah#263) (@roussel-ryan)
 
 ### 🐛 Bug fixes
 
