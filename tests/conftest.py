@@ -12,7 +12,18 @@ from cheetah.utils import is_mps_available_and_functional
 ELEMENT_SUBCLASSES_ARGS = {
     cheetah.Aperture: {"inactive": {"is_active": False}, "active": {"is_active": True}},
     cheetah.BPM: {"inactive": {"is_active": False}, "active": {"is_active": True}},
-    cheetah.Cavity: {"default": {"length": torch.tensor(1.0)}},
+    cheetah.Cavity: {
+        "default": {"length": torch.tensor(1.0)},
+        "drift_kick_drift": {
+            "length": torch.tensor(1.0),
+            "voltage": torch.tensor(1e4),
+            "frequency": torch.tensor(2.856e9),
+            "phase": torch.tensor(15.0),
+            "cavity_type": "traveling_wave",
+            "tracking_method": "drift_kick_drift",
+            "num_steps": 4,
+        },
+    },
     cheetah.CombinedCorrector: {
         "default": {
             "length": torch.tensor(1.0),

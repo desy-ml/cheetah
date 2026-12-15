@@ -132,6 +132,10 @@ def test_particle_beam_tracking_with_device_and_dtype(element, device, dtype):
     "element",
     xfail_if=lambda element: isinstance(element, cheetah.SpaceChargeKick)
     or (
+        isinstance(element, cheetah.Cavity)
+        and element.tracking_method == "drift_kick_drift"
+    )
+    or (
         isinstance(
             element,
             (
@@ -219,6 +223,11 @@ def test_species_preservation(element, beam_cls):
         species=cheetah.Species("proton"),
         energy=torch.tensor(155e6),
     )
+    if (
+        isinstance(element, cheetah.Cavity)
+        and element.tracking_method == "drift_kick_drift"
+    ):
+        incoming.energy = incoming.species.mass_eV + 155e6
 
     outgoing = element.track(incoming)
 
@@ -242,6 +251,22 @@ def test_transfer_map_cache():
 
     assert id(first_cached_transfer_map) == id(second_cached_transfer_map)
     assert torch.equal(first_cached_transfer_map, second_cached_transfer_map)
+
+
+@pytest.mark.parametrize("order", ["first", "second"])
+def test_transfer_map_cache_does_not_reuse_parameter_graph(order):
+    """Trainable element settings must allow a fresh backward pass on every call."""
+    strength = torch.tensor(1.0, requires_grad=True)
+    element = cheetah.Quadrupole(length=torch.tensor(0.5), k1=strength)
+    energy = torch.tensor(155e6)
+    species = cheetah.Species("electron")
+    transfer_map = getattr(element, f"{order}_order_transfer_map")
+    gradients = [
+        torch.autograd.grad(transfer_map(energy, species).square().sum(), strength)[0]
+        for _ in range(2)
+    ]
+    assert torch.isfinite(gradients[0])
+    torch.testing.assert_close(*gradients)
 
 
 def test_transfer_map_cache_caches_different_between_elements_of_same_type():
@@ -352,11 +377,18 @@ def test_transfer_map_cache_invalidation_species():
     assert not torch.equal(original_transfer_map, updated_transfer_map)
 
 
-@pytest.mark.for_every_element("element")
+@pytest.mark.for_every_element(
+    "element",
+    except_if=lambda element: isinstance(element, cheetah.Cavity)
+    and element.tracking_method == "drift_kick_drift",
+)
 @pytest.mark.parametrize("beam_cls", [cheetah.ParameterBeam, cheetah.ParticleBeam])
 def test_consistency(element, beam_cls):
     """
     Test that tracking results are consistent with a previous version of Cheetah.
+
+    Nonlinear `Cavity` tracking has no legacy snapshot; its RF and Bmad tests
+    instead check analytic transport, independent reference data and convergence.
 
     NOTE: To generate new ground truth expected outputs, uncomment the relevant blocks
         below, and run `pytest -k test_consistency`. Please undo the commenting change

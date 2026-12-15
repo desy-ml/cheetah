@@ -266,6 +266,40 @@ def test_bmad_transport_matrices_use_full_tracking_jacobian(isolated_cavity, pha
     )
 
 
+@pytest.mark.parametrize("phase", [-18.9, 1.1, 21.1])
+def test_nonlinear_rf_matches_standalone_bmad(isolated_cavity, phase):
+    """Resolve the full Bmad matrix and nonlinear rays, not only transverse optics."""
+    tao, cavity, incoming = isolated_cavity
+    cavity.phase = torch.tensor(phase, dtype=torch.float64)
+    cavity.tracking_method = "drift_kick_drift"
+    tao.cmd(f"set ele L0A phi0 = {-phase / 360.0:.17g}")
+    errors = []
+    for num_steps in (256, 1024):
+        cavity.num_steps = num_steps
+        matrices = compare_transport_matrices(tao, cavity, incoming)
+        errors.append(np.linalg.norm(matrices["residual"]))
+    assert errors[1] < errors[0] / 10.0
+    # A 50,000-step Bmad reference; target 1e-4 relative matrix accuracy at 1024 steps.
+    np.testing.assert_allclose(
+        matrices["cheetah"], matrices["bmad"], rtol=1e-4, atol=1e-8
+    )
+    probes = torch.tensor(
+        [
+            [1e-4, 2e-4, -1e-4, 1e-4, 1e-3, 0.006],
+            [-2e-4, -1e-4, 1e-4, -2e-4, -1e-3, -0.006],
+        ],
+        dtype=torch.float64,
+    )
+    p0c = (incoming.energy.square() - incoming.species.mass_eV.square()).sqrt()
+    particles, energy = bmad_to_cheetah_coords(probes, p0c, incoming.species.mass_eV)
+    output = cavity(cheetah.ParticleBeam(particles, energy, species=incoming.species))
+    actual, _ = cheetah_to_bmad_coords(
+        output.particles, output.energy, output.species.mass_eV
+    )
+    expected = track_bmad(tao, probes)
+    np.testing.assert_allclose(actual.numpy(), expected, rtol=3e-5, atol=1e-9)
+
+
 @pytest.mark.filterwarnings(
     r"ignore:.*Invalid tracking method.*:cheetah.utils.PhysicsWarning"
 )
@@ -293,5 +327,9 @@ def test_benchmark_ares_lattice(benchmark, beam_cls, tracking_method):
 
     segment = cheetah.Segment.from_ocelot(ares.cell)
     segment.set_attrs_on_every_element(tracking_method=tracking_method, num_steps=5)
+    # This benchmark retains legacy RF, including ARES standing-wave cavities.
+    segment.set_attrs_on_every_element(
+        filter_type=cheetah.Cavity, tracking_method="cavity"
+    )
 
     benchmark(segment.track, incoming=incoming)
