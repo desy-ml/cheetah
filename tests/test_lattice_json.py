@@ -9,6 +9,69 @@ from cheetah.utils import DirtyNameWarning
 from .resources import ARESlatticeStage3v1_9 as ares
 
 
+@pytest.mark.parametrize("tracking_method", cheetah.Drift.supported_tracking_methods)
+@pytest.mark.parametrize("self_reference", [False, True])
+def test_tracking_method_name_collision(tmp_path, tracking_method, self_reference):
+    """Preserve tracking methods even when their names identify lattice elements."""
+    drift = cheetah.Drift(
+        length=torch.tensor(1.0),
+        tracking_method=tracking_method,
+        name=tracking_method if self_reference else "drift",
+    )
+    elements = [drift]
+    if not self_reference:
+        elements.append(cheetah.Marker(name=tracking_method))
+    original = cheetah.Segment(elements, name="test_segment")
+    filename = tmp_path / "tracking_method_collision.json"
+    original.to_lattice_json(filename)
+
+    reloaded = cheetah.Segment.from_lattice_json(filename)
+
+    assert reloaded.elements[0].tracking_method == tracking_method
+    assert reloaded.elements[0].name == drift.name
+    torch.testing.assert_close(reloaded.elements[0].length, drift.length)
+
+
+def test_nested_element_reference(tmp_path, monkeypatch):
+    """Resolve genuine element references while preserving tracking-method strings."""
+
+    class DriftWithReference(cheetah.Drift):
+        """Test element with a serialisable reference to another element."""
+
+        def __init__(self, reference, **kwargs):
+            """Initialise the drift and its referenced element."""
+            super().__init__(**kwargs)
+            self.reference = reference
+
+        @property
+        def defining_features(self):
+            """Include the referenced element in serialisation."""
+            return super().defining_features + ["reference"]
+
+    monkeypatch.setattr(
+        cheetah, "DriftWithReference", DriftWithReference, raising=False
+    )
+    drift = DriftWithReference(
+        reference=cheetah.Marker(name="second_order"),
+        length=torch.tensor(1.0),
+        tracking_method="second_order",
+        name="drift",
+    )
+    original = cheetah.Segment(
+        [cheetah.Segment([drift], name="nested")], name="test_segment"
+    )
+    filename = tmp_path / "nested_reference.json"
+    original.to_lattice_json(filename)
+
+    reloaded = cheetah.Segment.from_lattice_json(filename)
+    reloaded_drift = reloaded.nested.drift
+
+    assert isinstance(reloaded_drift.reference, cheetah.Marker)
+    assert reloaded_drift.reference.name == "second_order"
+    assert reloaded_drift.tracking_method == "second_order"
+    torch.testing.assert_close(reloaded_drift.length, drift.length)
+
+
 @pytest.mark.filterwarnings("ignore::cheetah.utils.DefaultParameterWarning")
 def test_save_and_reload_ares_example(tmp_path):
     """
