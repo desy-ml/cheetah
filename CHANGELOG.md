@@ -12,6 +12,8 @@
 
 ### 🐛 Bug fixes
 
+- Preserve `tracking_method` strings when loading LatticeJSON with matching element names (see #739) (@roussel-ryan)
+
 ### 🐆 Other
 
 - Remove `workflow_dispatch` trigger from PyPI publish workflow and omit `v` prefix from GitHub release titles (see #736) (@jank324, @Hespe)
