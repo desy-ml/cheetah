@@ -10,6 +10,85 @@ from cheetah.utils import (
 )
 
 
+@pytest.mark.parametrize(
+    "device",
+    [
+        torch.device("cpu"),
+        pytest.param(
+            torch.device("cuda"),
+            marks=pytest.mark.skipif(
+                not torch.cuda.is_available(), reason="CUDA not available"
+            ),
+        ),
+    ],
+    ids=["cpu", "cuda"],
+)
+@pytest.mark.parametrize(
+    ("attributes", "strength", "tilt"),
+    [
+        ("k1l = 0.3", 0.3, 0.0),
+        ("k1l = -0.2, t1", -0.2, torch.pi / 4.0),
+        ("l = 0.0, k1l = 0.3, t1 = 0.2", 0.3, 0.2),
+    ],
+    ids=["normal", "boolean-skew", "numeric-tilt"],
+)
+def test_bmad_thin_multipole_import(tmp_path, device, attributes, strength, tilt):
+    """Import integrated normal/skew kicks with the requested dtype and device."""
+    lattice = tmp_path / "multipole.bmad"
+    lattice.write_text(
+        f'm: multipole, {attributes}, alias = "trim"\n'
+        "line1: line = (m)\nuse, line1\n"
+    )
+    segment = cheetah.Segment.from_bmad(
+        str(lattice), device=device, dtype=torch.float64
+    )
+    element = segment.m
+    assert isinstance(element, cheetah.Multipole)
+    assert element.length.item() == 0.0
+    assert element.metadata == {"alias": "trim"}
+    assert element.polynom_b.dtype == torch.float64
+    assert element.polynom_b.device.type == device.type
+    torch.testing.assert_close(
+        element.polynom_b,
+        torch.tensor([0.0, strength], dtype=torch.float64, device=device),
+    )
+    assert element.tilt.item() == pytest.approx(tilt)
+    particles = torch.tensor(
+        [[1e-3, 0.0, 2e-3, 0.0, 0.0, 0.0, 1.0]],
+        dtype=torch.float64,
+        device=device,
+    )
+    beam = cheetah.ParticleBeam(
+        particles=particles,
+        energy=torch.tensor(6e6, dtype=torch.float64, device=device),
+    )
+    before = beam.particles.clone()
+    outgoing = element.track(beam)
+    angle = torch.tensor(2.0 * tilt, dtype=torch.float64, device=device)
+    torch.testing.assert_close(
+        outgoing.px, -strength * (angle.cos() * beam.x + angle.sin() * beam.y)
+    )
+    torch.testing.assert_close(
+        outgoing.py, strength * (angle.cos() * beam.y - angle.sin() * beam.x)
+    )
+    torch.testing.assert_close(beam.particles, before)
+    torch.testing.assert_close(outgoing.s, beam.s)
+
+
+@pytest.mark.parametrize(
+    "unsupported",
+    ["l = 0.1", "k2l = 0.1", "t2 = 0.1", "tilt = 0.2", "aperture = 0.01"],
+)
+def test_bmad_multipole_rejects_unsupported_properties(tmp_path, unsupported):
+    """Reject finite lengths and properties outside the thin k1l/t1 importer."""
+    lattice = tmp_path / "unsupported_multipole.bmad"
+    lattice.write_text(
+        f"m: multipole, k1l = 0.3, {unsupported}\n" "line1: line = (m)\nuse, line1\n"
+    )
+    with pytest.raises(ValueError, match="Only thin k1l/t1 Bmad multipoles"):
+        cheetah.Segment.from_bmad(str(lattice))
+
+
 def test_bmad_tutorial():
     """Test importing the lattice example file from the Bmad and Tao tutorial."""
     file_path = "tests/resources/bmad_tutorial_lattice.bmad"

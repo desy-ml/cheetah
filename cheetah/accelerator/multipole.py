@@ -15,6 +15,8 @@ class Multipole(Element):
     """
     Multipole magnet in a particle accelerator.
 
+    Tracking is supported for `ParticleBeam` only, not `ParameterBeam`.
+
     :param length: Length in meters. Zero length selects a thin integrated kick,
         supported without radiation or fringe fields. Finite lengths broadcast
         with the incoming particle and reference-energy batch dimensions.
