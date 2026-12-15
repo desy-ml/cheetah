@@ -4,11 +4,17 @@
 
 ### 🚨 Breaking Changes
 
+- Change `Screen.extent` shape from `(4,)` to `(2, 2)` (see #680) (@jank324)
+
 ### 🚀 Features
+
+- Add support for vectorisation of `Screen` images when using `method="histogram"` by replacing PyTorch's `histogramdd` with Cheetah-native implementation (see #680) (@jp-ga, @jank324)
 
 ### 🐛 Bug fixes
 
 ### 🐆 Other
+
+- Remove `workflow_dispatch` trigger from PyPI publish workflow and omit `v` prefix from GitHub release titles (see #736) (@jank324, @Hespe)
 
 ### 🌟 First Time Contributors
 

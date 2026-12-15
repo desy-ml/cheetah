@@ -3,7 +3,6 @@ name: Publish Python 🐍 distribution 📦 to PyPI
 on:
   release:
     types: [published]
-  workflow_dispatch:
 
 jobs:
   build-and-publish:
@@ -38,7 +37,7 @@ jobs:
 
       - name: Verify built wheel version matches release tag
         env:
-          TAG_NAME: ${{ github.event.release.tag_name || github.ref_name }}
+          TAG_NAME: ${{ github.event.release.tag_name }}
         run: |
           python -c '
           import glob, os, zipfile
