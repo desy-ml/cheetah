@@ -14,6 +14,8 @@ def test_active_length_matches_explicit_end_drifts(beam_type, cavity_type):
         **({"num_particles": 32} if beam_type is cheetah.ParticleBeam else {}),
     )
     length = torch.tensor(3.095244, dtype=torch.float64)
+    # Bmad's default `L_ACTIVE` for this length at 2.856 GHz: as many whole
+    # half-wavelength cells as fit, floor(2 * L / lambda) = 58, so 58 * lambda / 2
     active_length = torch.tensor([3.044111093137255, 3.0], dtype=torch.float64)
     settings = {
         "voltage": torch.tensor(58e6, dtype=torch.float64),
@@ -240,3 +242,61 @@ def test_traveling_wave_rejects_energies_below_rest_energy(energy, voltage):
             torch.tensor(energy, dtype=torch.float64),
             cheetah.Species("electron", dtype=torch.float64),
         )
+
+
+@pytest.mark.parametrize("cavity_type", ["standing_wave", "traveling_wave"])
+def test_longitudinal_tracking_matches_bmad(cavity_type):
+    """
+    Longitudinal tracking of both beam types through both cavity types must reproduce
+    Bmad's L0A cavity.
+    """
+    cavity = cheetah.Cavity(
+        length=torch.tensor(3.095244, dtype=torch.float64),
+        active_length=torch.tensor(3.044111093137255, dtype=torch.float64),
+        voltage=torch.tensor(58010690.667105, dtype=torch.float64),
+        phase=torch.tensor(1.1, dtype=torch.float64),
+        frequency=torch.tensor(2.856e9, dtype=torch.float64),
+        cavity_type=cavity_type,
+    )
+    # Tao `mat6` of `l0a_cavity.bmad` converted to Cheetah's (tau, delta) coordinates
+    bmad = torch.tensor(
+        [[0.99891824, -0.00132014], [1.04077619, 0.09213806]], dtype=torch.float64
+    )
+
+    # Slicing converges to Bmad's stepped kicks, with errors below 1e-4 at 200 slices
+    drift = cheetah.Drift(length=(cavity.length - cavity.active_length) / 2.0)
+    piece = cheetah.Cavity(
+        length=cavity.active_length / 200,
+        voltage=cavity.voltage / 200,
+        phase=cavity.phase,
+        frequency=cavity.frequency,
+        cavity_type=cavity_type,
+    )
+    sliced = cheetah.Segment([drift, *[piece] * 200, drift])
+    energy = torch.tensor(6e6, dtype=torch.float64)
+    species = cheetah.Species("electron", dtype=torch.float64)
+    tracks = (
+        lambda x: sliced.track(
+            cheetah.ParticleBeam(x.unsqueeze(0), energy=energy, species=species)
+        ).particles[0],
+        lambda x: sliced.track(
+            cheetah.ParameterBeam(
+                x, torch.zeros(7, 7, dtype=x.dtype), energy=energy, species=species
+            )
+        ).mu,
+    )
+    reference = torch.tensor([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0], dtype=torch.float64)
+    for track in tracks:
+        jacobian = torch.autograd.functional.jacobian(track, reference)
+        torch.testing.assert_close(jacobian[4:6, 4:6], bmad, rtol=1e-4, atol=0.0)
+
+    incoming = cheetah.ParameterBeam.from_parameters(
+        sigma_tau=torch.tensor(1e-4, dtype=torch.float64),
+        sigma_p=torch.tensor(1e-3, dtype=torch.float64),
+        energy=energy,
+        dtype=torch.float64,
+    )
+    cov = incoming.cov[4:6, 4:6]
+    torch.testing.assert_close(
+        sliced.track(incoming).cov[4:6, 4:6], bmad @ cov @ bmad.T, rtol=1e-4, atol=0.0
+    )

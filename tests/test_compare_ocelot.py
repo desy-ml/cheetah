@@ -711,7 +711,13 @@ def test_cavity(cavity_type, phase):
     assert np.allclose(
         outgoing_beam.tau.cpu().numpy(), outgoing_parray.tau(), atol=1e-9
     )
-    assert np.allclose(outgoing_beam.p.cpu().numpy(), outgoing_parray.p(), atol=1e-9)
+    # Ocelot's energy kick carries extra `beta0` factors,
+    # which leads to deviation at low energies.
+    assert np.allclose(
+        outgoing_beam.p.cpu().numpy(),
+        outgoing_parray.p(),
+        atol=1e-9 if cavity_type == "traveling_wave" else 1e-3,
+    )
 
     assert np.allclose(
         outgoing_beam.particle_charges.cpu().numpy(), outgoing_parray.q_array
