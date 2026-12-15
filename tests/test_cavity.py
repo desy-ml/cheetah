@@ -260,10 +260,11 @@ def test_longitudinal_tracking_matches_bmad(cavity_type):
     )
     # Tao `mat6` of `l0a_cavity.bmad` converted to Cheetah's (tau, delta) coordinates
     bmad = torch.tensor(
-        [[0.99891824, -0.00132014], [1.04077619, 0.09213806]], dtype=torch.float64
+        [[0.9989182395, -0.0013201411], [1.0407761945, 0.0921380588]],
+        dtype=torch.float64,
     )
 
-    # Slicing converges to Bmad's stepped kicks, with errors below 1e-4 at 200 slices
+    # Slicing converges to Bmad's stepped kicks, with errors below 1e-6 at 200 slices
     drift = cheetah.Drift(length=(cavity.length - cavity.active_length) / 2.0)
     piece = cheetah.Cavity(
         length=cavity.active_length / 200,
@@ -288,7 +289,7 @@ def test_longitudinal_tracking_matches_bmad(cavity_type):
     reference = torch.tensor([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0], dtype=torch.float64)
     for track in tracks:
         jacobian = torch.autograd.functional.jacobian(track, reference)
-        torch.testing.assert_close(jacobian[4:6, 4:6], bmad, rtol=1e-4, atol=0.0)
+        torch.testing.assert_close(jacobian[4:6, 4:6], bmad, rtol=1e-6, atol=0.0)
 
     incoming = cheetah.ParameterBeam.from_parameters(
         sigma_tau=torch.tensor(1e-4, dtype=torch.float64),
@@ -298,5 +299,5 @@ def test_longitudinal_tracking_matches_bmad(cavity_type):
     )
     cov = incoming.cov[4:6, 4:6]
     torch.testing.assert_close(
-        sliced.track(incoming).cov[4:6, 4:6], bmad @ cov @ bmad.T, rtol=1e-4, atol=0.0
+        sliced.track(incoming).cov[4:6, 4:6], bmad @ cov @ bmad.T, rtol=1e-6, atol=0.0
     )

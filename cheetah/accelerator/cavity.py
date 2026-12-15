@@ -166,16 +166,16 @@ class Cavity(Element):
         )
 
         # The RF phase slips by `k * tau`, matching `r65` and `r66` of the transfer map
-        energy_ratio = incoming.energy * beta0 / (outgoing_energy * beta1)
+        r66 = tm[..., 5, 5]
         kick_scale = effective_voltage / (outgoing_energy * beta1)
         if isinstance(incoming, ParameterBeam):
-            outgoing_mu[..., 5] = incoming.mu[..., 5] * energy_ratio + kick_scale * (
+            outgoing_mu[..., 5] = incoming.mu[..., 5] * r66 + kick_scale * (
                 (phi - k * incoming.mu[..., 4]).cos() - phi.cos()
             )
         else:  # ParticleBeam
-            outgoing_particles[..., 5] = incoming.particles[
-                ..., 5
-            ] * energy_ratio.unsqueeze(-1) + kick_scale.unsqueeze(-1) * (
+            outgoing_particles[..., 5] = incoming.particles[..., 5] * r66.unsqueeze(
+                -1
+            ) + kick_scale.unsqueeze(-1) * (
                 (phi.unsqueeze(-1) - k.unsqueeze(-1) * incoming.particles[..., 4]).cos()
                 - phi.cos().unsqueeze(-1)
             )
@@ -311,7 +311,8 @@ class Cavity(Element):
         ).where(dE != 0.0, 0.0)
         r56 = -length / (Ef.square() * Ei * beta1) * (Ef + Ei) / (beta1 + beta0)
         r65 = k * phi.sin() * effective_voltage / (beta1 * (energy + delta_energy))
-        r66 = Ei / Ef * beta0 / beta1
+        # Now calculate the r66 term from exact long. phase-space scaling
+        r66 = (Ei / Ef * beta0 / beta1 + r56 * r65) / r55
 
         if self.cavity_type == "standing_wave":
             alpha = (
