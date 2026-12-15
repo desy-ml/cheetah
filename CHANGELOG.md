@@ -1,8 +1,29 @@
 # Changelog
 
-## v0.8.5 [🚧 Work in Progress]
+## v0.8.6 [🚧 Work in Progress]
 
 ### 🚨 Breaking Changes
+
+- Change `Screen.extent` shape from `(4,)` to `(2, 2)` (see #680) (@jank324)
+
+### 🚀 Features
+
+- Add support for vectorisation of `Screen` images when using `method="histogram"` by replacing PyTorch's `histogramdd` with Cheetah-native implementation (see #680) (@jp-ga, @jank324)
+
+### 🐛 Bug fixes
+
+- Enable `Multipole` tracking and zero-length integrated kicks while preserving input beams and longitudinal positions
+- Fix batched coefficients and coordinate broadcasting in thin `Multipole` tracking
+- Fix finite-length `Multipole` tracking with independently batched lengths and beam energies
+
+### 🐆 Other
+
+- Remove `workflow_dispatch` trigger from PyPI publish workflow and omit `v` prefix from GitHub release titles (see #736) (@jank324, @Hespe)
+- Add shared element test cases and consistency snapshots for thin and finite-length `Multipole` tracking
+
+### 🌟 First Time Contributors
+
+## [v0.8.5](https://github.com/desy-ml/cheetah/releases/tag/v0.8.5) (2026-12-02)
 
 ### 🚀 Features
 
@@ -20,9 +41,6 @@
 - Fix `sanitize_name` not being passed to all converted elements in `Segment.from_ocelot` (see #691) (@Hespe)
 - Fix NX Tables converter creating 1D drift lengths instead of scalar tensors (see #713) (@jank324)
 - Fix `dtype` and `device` of default attributes in Bmad, Elegant, and Ocelot imports. (see #698) (@Hespe)
-- Enable `Multipole` tracking and zero-length integrated kicks while preserving input beams and longitudinal positions
-- Fix batched coefficients and coordinate broadcasting in thin `Multipole` tracking
-- Fix finite-length `Multipole` tracking with independently batched lengths and beam energies
 
 ### 🐆 Other
 
@@ -35,9 +53,7 @@
 - Migrate package configuration from `setup.py` to `pyproject.toml` (see #716, #723) (@jank324, @Hespe, @cr-xu)
 - Add `all` optional dependencies extra and recommend it in developer setup instructions (see #723) (@jank324, @cr-xu, @Hespe)
 - Update pre-commit hook versions to latest releases (see #723) (@jank324, @cr-xu, @Hespe)
-- Add shared element test cases and consistency snapshots for thin and finite-length `Multipole` tracking
-
-### 🌟 First Time Contributors
+- Switch version management to dynamic VCS versioning via `setuptools-scm`, and add release automation workflow and script. (see #722) (@jank324)
 
 ## [v0.8.4](https://github.com/desy-ml/cheetah/releases/tag/v0.8.4) (2026-07-23)
 
