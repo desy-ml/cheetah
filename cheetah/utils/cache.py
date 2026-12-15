@@ -17,7 +17,7 @@ def cache_transfer_map(func):
         if any(
             x.requires_grad
             for x in (energy, species.num_elementary_charges, species.mass_eV)
-        ):
+        ) or any(getattr(self, name).requires_grad for name in self.defining_tensors):
             return func(self, energy, species)
 
         if not hasattr(self, "_cache"):

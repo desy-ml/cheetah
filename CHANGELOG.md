@@ -9,8 +9,15 @@
 ### 🚀 Features
 
 - Add support for vectorisation of `Screen` images when using `method="histogram"` by replacing PyTorch's `histogramdd` with Cheetah-native implementation (see #680) (@jp-ga, @jank324)
+- Add optional `Cavity.active_length` with symmetric inactive end drifts while keeping `length` equal to the total element length. (see #732) (@roussel-ryan)
+- Add opt-in nonlinear traveling-wave `Cavity` particle tracking with configurable RF resolution, canonical end lenses and slice-preserving transport (see #741) (@roussel-ryan).
 
 ### 🐛 Bug fixes
+
+- Use exact reference momenta for traveling-wave `Cavity` transverse transport and fringe focusing at low energies. (see #732) (@roussel-ryan)
+- Fix the longitudinal block `Cavity` tracking to scale the longitudinal phase-space area exactly by `p_i / p_f`, also fixes the tracking for `ParameterBeam`. (see #732) (@cr-xu)
+- Preserve `tracking_method` strings when loading LatticeJSON with matching element names (see #739) (@roussel-ryan)
+- Avoid reusing freed transfer-map autograd graphs when differentiating trainable element settings (see #741) (@roussel-ryan)
 
 ### 🐆 Other
 
