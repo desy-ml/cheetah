@@ -15,6 +15,7 @@
 
 - Use exact reference momenta for traveling-wave `Cavity` transverse transport and fringe focusing at low energies. (see #732) (@roussel-ryan)
 - Fix the longitudinal block `Cavity` tracking to scale the longitudinal phase-space area exactly by `p_i / p_f`, also fixes the tracking for `ParameterBeam`. (see #732) (@cr-xu)
+- Preserve `tracking_method` strings when loading LatticeJSON with matching element names (see #739) (@roussel-ryan)
 
 ### 🐆 Other
 
