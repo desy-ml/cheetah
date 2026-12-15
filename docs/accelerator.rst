@@ -43,6 +43,10 @@ Accelerator
     :members:
     :undoc-members:
 
+.. automodule:: accelerator.multipole
+    :members:
+    :undoc-members:
+
 .. automodule:: accelerator.patch
     :members:
     :undoc-members:

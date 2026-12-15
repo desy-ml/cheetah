@@ -9,12 +9,18 @@
 ### 🚀 Features
 
 - Add support for vectorisation of `Screen` images when using `method="histogram"` by replacing PyTorch's `histogramdd` with Cheetah-native implementation (see #680) (@jp-ga, @jank324)
+- Import thin Bmad `multipole` elements with `k1l` and `t1` including the boolean skew convention (see desy-ml/cheetah#263) (@roussel-ryan)
 
 ### 🐛 Bug fixes
+
+- Enable `Multipole` tracking and zero-length integrated kicks while preserving input beams and longitudinal positions
+- Fix batched coefficients and coordinate broadcasting in thin `Multipole` tracking
+- Fix finite-length `Multipole` tracking with independently batched lengths and beam energies
 
 ### 🐆 Other
 
 - Remove `workflow_dispatch` trigger from PyPI publish workflow and omit `v` prefix from GitHub release titles (see #736) (@jank324, @Hespe)
+- Add shared element test cases and consistency snapshots for thin and finite-length `Multipole` tracking
 
 ### 🌟 First Time Contributors
 

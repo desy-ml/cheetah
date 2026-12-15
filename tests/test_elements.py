@@ -130,7 +130,9 @@ def test_particle_beam_tracking_with_device_and_dtype(element, device, dtype):
 
 @pytest.mark.for_every_element(
     "element",
-    xfail_if=lambda element: isinstance(element, cheetah.SpaceChargeKick)
+    xfail_if=lambda element: isinstance(
+        element, (cheetah.SpaceChargeKick, cheetah.Multipole)
+    )
     or (
         isinstance(
             element,
@@ -382,9 +384,12 @@ def test_consistency(element, beam_cls):
         # NOTE: Some elements only warn about their incompatibility with ParameterBeam,
         #   and return a best-effort output. In those cases the consistency test should
         #   still be run, and the output should be compared to the expected output.
-        if (
-            beam_cls == cheetah.ParameterBeam
-            and "is currently only supported for `ParticleBeam`" in str(e)
+        if beam_cls == cheetah.ParameterBeam and (
+            "is currently only supported for `ParticleBeam`" in str(e)
+            or (
+                isinstance(element, cheetah.Multipole)
+                and str(e) == "Tracking is only supported for `ParticleBeam`."
+            )
         ):
             pytest.xfail(
                 "The element under test does not support ParameterBeam tracking."
