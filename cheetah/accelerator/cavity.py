@@ -298,9 +298,6 @@ class Cavity(Element):
         beta1 = (1 - Ef.square().reciprocal()).sqrt()
 
         # Longitudinal transport does not depend on the cavity type (as in Bmad)
-        # TODO: Branch stays in for now because no proper limit exists and would
-        # probably require a different model altogether. The safe denominator keeps
-        # gradients finite at `dE == 0`.
         Pi, Pf = beta0 * Ei, beta1 * Ef
         r55 = 1.0 - (
             k
