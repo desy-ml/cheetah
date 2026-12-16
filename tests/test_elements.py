@@ -352,6 +352,37 @@ def test_transfer_map_cache_invalidation_species():
     assert not torch.equal(original_transfer_map, updated_transfer_map)
 
 
+def test_transfer_map_cache_invalidation_repeated_reassignment():
+    """
+    Test that replacing a defining-feature tensor multiple times between calls does not
+    return a stale cached transfer map due to memory address reuse.
+    """
+    quadrupole = cheetah.Quadrupole(length=torch.tensor(0.5), k1=torch.tensor(1.0))
+    energy = torch.tensor(155e6)
+    species = cheetah.Species("electron")
+
+    expected_5 = cheetah.Quadrupole(
+        length=torch.tensor(0.5), k1=torch.tensor(5.0)
+    ).first_order_transfer_map(energy, species)
+
+    for _ in range(500):
+        quadrupole.k1 = torch.tensor(1.0)
+        quadrupole.first_order_transfer_map(energy, species)
+        quadrupole.k1 = torch.tensor(7.0)
+        quadrupole.k1 = torch.tensor(5.0)
+        actual = quadrupole.first_order_transfer_map(energy, species)
+        assert torch.equal(actual, expected_5)
+
+    # Also test direct buffer replacement bypassing `__setattr__`
+    for _ in range(500):
+        quadrupole._buffers["k1"] = torch.tensor(1.0)
+        quadrupole.first_order_transfer_map(energy, species)
+        quadrupole._buffers["k1"] = torch.tensor(7.0)
+        quadrupole._buffers["k1"] = torch.tensor(5.0)
+        actual = quadrupole.first_order_transfer_map(energy, species)
+        assert torch.equal(actual, expected_5)
+
+
 @pytest.mark.for_every_element("element")
 @pytest.mark.parametrize("beam_cls", [cheetah.ParameterBeam, cheetah.ParticleBeam])
 def test_consistency(element, beam_cls):
