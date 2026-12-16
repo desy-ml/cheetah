@@ -12,6 +12,8 @@
 
 ### 🐛 Bug fixes
 
+- Fix issue that `is_mps_available_and_functional` fails when torch tensor default dtype is set to float64. (see #744) (@cr-xu)
+
 ### 🐆 Other
 
 - Remove `workflow_dispatch` trigger from PyPI publish workflow and omit `v` prefix from GitHub release titles (see #736) (@jank324, @Hespe)
