@@ -301,14 +301,16 @@ class Cavity(Element):
         # TODO: Branch stays in for now because no proper limit exists and would
         # probably require a different model altogether. The safe denominator keeps
         # gradients finite at `dE == 0`.
-        r55 = 1.0 + (
+        Pi, Pf = beta0 * Ei, beta1 * Ef
+        r55 = 1.0 - (
             k
             * length
             * beta0
-            * phi.tan()
-            * (Ei * Ef * (beta0 * beta1 - 1) + 1)
-            / (beta1 * Ef * dE.where(dE != 0.0, 1.0))
-        ).where(dE != 0.0, 0.0)
+            * phi.sin()
+            * effective_voltage
+            / species.mass_eV
+            / (Pf * (Pi * Pf + Ei * Ef - 1.0))
+        )
         r56 = -length / (Ef.square() * Ei * beta1) * (Ef + Ei) / (beta1 + beta0)
         r65 = k * phi.sin() * effective_voltage / (beta1 * (energy + delta_energy))
         # Now calculate the r66 term from exact long. phase-space scaling
