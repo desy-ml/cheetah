@@ -301,3 +301,36 @@ def test_longitudinal_tracking_matches_bmad(cavity_type):
     torch.testing.assert_close(
         sliced.track(incoming).cov[4:6, 4:6], bmad @ cov @ bmad.T, rtol=1e-6, atol=0.0
     )
+
+
+@pytest.mark.parametrize("cavity_type", ["standing_wave", "traveling_wave"])
+def test_gradients(cavity_type):
+    """
+    Tracking must have correct gradients, also for switched-off cavities and at
+    zero-crossing phase vectorised with an accelerating cavity.
+    """
+    species = cheetah.Species("electron", dtype=torch.float64)
+    energy = torch.tensor(1e8, dtype=torch.float64)
+    particles = torch.tensor(
+        [[0.0, 0.0, 0.0, 0.0, 1e-4, 1e-3, 1.0], [0.0, 0.0, 0.0, 0.0, -2e-4, 5e-4, 1.0]],
+        dtype=torch.float64,
+    )
+
+    def track(parameters):
+        """Use MV-scaled voltages for well-conditioned finite-difference checks."""
+        voltage, phase = parameters.unbind(-1)
+        cavity = cheetah.Cavity(
+            length=torch.tensor(1.0, dtype=torch.float64),
+            voltage=voltage * 1e6,
+            phase=phase,
+            frequency=torch.tensor(1.3e9, dtype=torch.float64),
+            cavity_type=cavity_type,
+        )
+        beam = cheetah.ParticleBeam(particles, energy=energy, species=species)
+        return cavity.track(beam).particles[..., 4:6]
+
+    # Switched off, zero crossing and on crest.
+    parameters = torch.tensor(
+        [[0.0, 0.0], [10.0, 90.0], [10.0, 0.0]], dtype=torch.float64, requires_grad=True
+    )
+    assert torch.autograd.gradcheck(track, (parameters,))

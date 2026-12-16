@@ -140,7 +140,7 @@ class Cavity(Element):
         self, incoming: Beam, length: torch.Tensor, tm: torch.Tensor
     ) -> Beam:
         """Track the active RF region using its existing nonlinear cavity model."""
-        gamma0, igamma2, beta0 = compute_relativistic_factors(
+        gamma0, _, beta0 = compute_relativistic_factors(
             incoming.energy, incoming.species.mass_eV
         )
 
@@ -154,10 +154,6 @@ class Cavity(Element):
             outgoing_particles = incoming.particles @ tm.mT
         effective_voltage = -self.voltage * incoming.species.num_elementary_charges
         delta_energy = effective_voltage * phi.cos()
-
-        T566 = 1.5 * length * igamma2 / beta0.pow(3)
-        T556 = self.length.new_zeros(())
-        T555 = self.length.new_zeros(())
 
         k = 2.0 * torch.pi * self.frequency / constants.speed_of_light
         outgoing_energy = incoming.energy + delta_energy
@@ -180,54 +176,44 @@ class Cavity(Element):
                 - phi.cos().unsqueeze(-1)
             )
 
-        dgamma = self.voltage / incoming.species.mass_eV
+        # Second-order arrival-time terms `tau += T566 * delta^2 + T556 * tau * delta
+        # + T555 * tau^2`. The `1 / (gamma0 - gamma1)^n` poles of their closed forms
+        # cancel analytically, so they and their gradients stay finite through zero
+        # energy gain.
+        # Normalised reference momenta `beta * gamma` at entrance and exit
+        p0, p1 = gamma0 * beta0, gamma1 * beta1
+        # On-crest energy gain in units of the rest energy, the actual gain is
+        # `dgamma * cos(phi)`.
+        dgamma = effective_voltage / incoming.species.mass_eV
+        # Equals `gamma0 * gamma1 + p0 * p1 - 1` but avoids cancellation near rest
+        h = p0 * p1 + (gamma0 - 1.0) * gamma1 + (gamma1 - 1.0)
+        # Secant `(p1 - p0) / (gamma1 - gamma0)`, i.e. the mean `1 / beta` over the
+        # energy gain.
+        slope = (gamma0 + gamma1) / (p0 + p1)
+        # Regular part of the RF curvature (`cos(phi)`) term of `T555`
+        j = (p1 * h).reciprocal()
+        # Regular parts of the RF slope (`sin(phi)`) terms of `T555` and `T556`
+        second_moment = j / p1 * (gamma1 / p1 + slope)
+        first_moment = second_moment + j * slope / p0
 
-        # TODO: Branch stays in for now because no proper limit exists and would
-        # probably require a different model altogether.
-        if (delta_energy > 0).any():
-            T566 = (
-                length
-                * (beta0.pow(3) * gamma0.pow(3) - beta1.pow(3) * gamma1.pow(3))
-                / (
-                    2.0
-                    * beta0
-                    * beta1.pow(3)
-                    * gamma0
-                    * (gamma0 - gamma1)
-                    * gamma1.pow(3)
-                )
-            )
-            T556 = (
-                beta0
-                * k
-                * length
-                * dgamma
-                * gamma0
-                * (beta1.pow(3) * gamma1.pow(3) + beta0 * (gamma0 - gamma1.pow(3)))
-                * phi.sin()
-                / (beta1.pow(3) * gamma1.pow(3) * (gamma0 - gamma1).square())
-            )
-            T555 = (
-                beta0.square()
-                * k.square()
-                * length
-                * dgamma
-                / 2.0
-                * (
-                    dgamma
-                    * (
-                        2.0 * gamma0 * gamma1.pow(3) * (beta0 * beta1.pow(3) - 1.0)
-                        + gamma0.square()
-                        + 3.0 * gamma1.square()
-                        - 2.0
-                    )
-                    / (beta1.pow(3) * gamma1.pow(3) * (gamma0 - gamma1).pow(3))
-                    * phi.sin().square()
-                    - (gamma1 * gamma0 * (beta1 * beta0 - 1.0) + 1.0)
-                    / (beta1 * gamma1 * (gamma0 - gamma1).square())
-                    * phi.cos()
-                )
-            )
+        # Velocity spread from the energy deviation, reduces to the drift-like
+        # `1.5 * L / (beta0^3 * gamma0^2)` at zero energy gain.
+        T566 = (
+            length
+            * slope
+            * (p0.square() + p0 * p1 + p1.square())
+            / (2.0 * p0 * p1.pow(3))
+        )
+        # Energy deviation and phase-dependent energy gain jointly change the velocity
+        T556 = length * p0 * beta0 * k * dgamma * phi.sin() * first_moment
+        # Arrival time changes the energy gain via the RF slope and curvature
+        T555 = (
+            length
+            * (beta0 * k).square()
+            * dgamma
+            / 2.0
+            * (dgamma * phi.sin().square() * second_moment + phi.cos() * j)
+        )
 
         if isinstance(incoming, ParameterBeam):
             outgoing_mu[..., 4] = outgoing_mu[..., 4] + (

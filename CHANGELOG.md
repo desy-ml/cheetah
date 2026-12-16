@@ -15,6 +15,7 @@
 
 - Use exact reference momenta for traveling-wave `Cavity` transverse transport and fringe focusing at low energies. (see #732) (@roussel-ryan)
 - Fix the longitudinal block `Cavity` tracking to scale the longitudinal phase-space area exactly by `p_i / p_f`, also fixes the tracking for `ParameterBeam`. (see #732) (@cr-xu)
+- Fix NaNs in `Cavity` tracking and its gradients at zero energy gain (zero-crossing phase or vectorised with switched-off cavities) by rewriting the longitudinal terms without singularities. (see #732) (@cr-xu)
 
 ### 🐆 Other
 
