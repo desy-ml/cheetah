@@ -671,8 +671,7 @@ class Segment(Element):
         # If a resolution is passed, run this method for the split Segment
         if resolution is not None:
             yield from self.__class__(
-                elements=self.split(resolution),
-                name=f"{self.name}_split",
+                elements=self.split(resolution), name=f"{self.name}_split"
             ).beam_along_segment_generator(incoming)
         else:
             yield incoming
