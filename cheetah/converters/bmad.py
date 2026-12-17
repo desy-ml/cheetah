@@ -584,5 +584,7 @@ def convert_lattice(
         device=device,
         dtype=dtype,
     )
+
     assert isinstance(root_element, cheetah.Segment)
+    
     return root_element
