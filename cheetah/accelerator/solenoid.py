@@ -120,7 +120,7 @@ class Solenoid(Element):
 
     @property
     def is_active(self) -> bool:
-        return bool((self.k != 0).any().item())
+        return (self.k != 0).any().item()
 
     @property
     def is_skippable(self) -> bool:

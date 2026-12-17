@@ -132,7 +132,7 @@ class Sextupole(Element):
 
     @property
     def is_active(self) -> bool:
-        return bool((self.k2 != 0.0).any().item())
+        return (self.k2 != 0.0).any().item()
 
     def merge(self, other: Element) -> "Sextupole | None":
         if not isinstance(other, Sextupole):

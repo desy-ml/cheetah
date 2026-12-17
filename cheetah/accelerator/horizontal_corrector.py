@@ -85,7 +85,7 @@ class HorizontalCorrector(Element):
 
     @property
     def is_active(self) -> bool:
-        return bool((self.angle != 0).any().item())
+        return (self.angle != 0).any().item()
 
     def plot(
         self,

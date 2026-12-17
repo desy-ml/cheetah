@@ -106,7 +106,7 @@ class CombinedCorrector(Element):
 
     @property
     def is_active(self) -> bool:
-        return bool(
+        return (
             torch.any(self.horizontal_angle != 0).item()
             or torch.any(self.vertical_angle != 0).item()
         )

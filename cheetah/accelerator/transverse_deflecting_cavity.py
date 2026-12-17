@@ -106,7 +106,7 @@ class TransverseDeflectingCavity(Element):
 
     @property
     def is_active(self) -> bool:
-        return bool((self.voltage != 0).any().item())
+        return (self.voltage != 0).any().item()
 
     @property
     def is_skippable(self) -> bool:
