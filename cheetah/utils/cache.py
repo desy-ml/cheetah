@@ -31,7 +31,7 @@ def cache_transfer_map(func):
         # cached.
         current_features = [getattr(self, name) for name in self.defining_features]
         cached_features = cache.get("features")
-        have_features_changed = cached_features is None or any(
+        has_any_feature_changed = cached_features is None or any(
             (
                 not (
                     current_feature is cached_feature
@@ -49,7 +49,7 @@ def cache_transfer_map(func):
         )
 
         # Recompute the transfer map if element features or call arguments have changed
-        if have_features_changed or any(
+        if has_any_feature_changed or any(
             not (
                 passed.dtype == cached.dtype
                 and passed.device == cached.device
