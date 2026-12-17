@@ -50,12 +50,7 @@ def cache_transfer_map(func):
 
         # Recompute the transfer map if element features or call arguments have changed
         if has_any_feature_changed or any(
-            not (
-                passed.dtype == cached.dtype
-                and passed.device == cached.device
-                and passed.requires_grad == cached.requires_grad
-                and torch.equal(passed, cached)
-            )
+            not torch.equal(passed, cached)
             for passed, cached in zip(
                 (energy, species.num_elementary_charges, species.mass_eV),
                 (
