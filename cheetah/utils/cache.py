@@ -62,11 +62,11 @@ def cache_transfer_map(func):
 
             cache["features"] = [
                 (
-                    (f, f._version, f.requires_grad)
-                    if isinstance(f, torch.Tensor)
-                    else (f, None, None)
+                    (feature, feature._version, feature.requires_grad)
+                    if isinstance(feature, torch.Tensor)
+                    else (feature, None, None)
                 )
-                for f in current_features
+                for feature in current_features
             ]
             cache["energy"] = energy.clone()
             cache["num_elementary_charges"] = species.num_elementary_charges.clone()
