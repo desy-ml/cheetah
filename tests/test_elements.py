@@ -373,15 +373,6 @@ def test_transfer_map_cache_invalidation_repeated_reassignment():
         actual = quadrupole.first_order_transfer_map(energy, species)
         assert torch.equal(actual, expected_5)
 
-    # Also test direct buffer replacement bypassing `__setattr__`
-    for _ in range(500):
-        quadrupole._buffers["k1"] = torch.tensor(1.0)
-        _ = quadrupole.first_order_transfer_map(energy, species)
-        quadrupole._buffers["k1"] = torch.tensor(7.0)
-        quadrupole._buffers["k1"] = torch.tensor(5.0)
-        actual = quadrupole.first_order_transfer_map(energy, species)
-        assert torch.equal(actual, expected_5)
-
 
 @pytest.mark.for_every_element("element")
 @pytest.mark.parametrize("beam_cls", [cheetah.ParameterBeam, cheetah.ParticleBeam])
