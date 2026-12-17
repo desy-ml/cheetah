@@ -356,6 +356,8 @@ def test_transfer_map_cache_invalidation_repeated_reassignment():
     """
     Test that replacing a defining-feature tensor multiple times between calls does not
     return a stale cached transfer map due to memory address reuse.
+
+    Regression test for #745 (fixing #737).
     """
     quadrupole = cheetah.Quadrupole(length=torch.tensor(0.5), k1=torch.tensor(1.0))
     energy = torch.tensor(155e6)
