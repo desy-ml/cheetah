@@ -272,9 +272,9 @@ class Element(ABC, nn.Module):
         # Check if attribute even exists needed because `__setattr__` can be called
         # during the initialisation of the object.
         if (
-            hasattr(self, "defining_features")
+            hasattr(self, "_cache")
+            and hasattr(self, "defining_features")
             and name in self.defining_features
-            and hasattr(self, "_cache")
         ):
             self._cache.clear()
 
