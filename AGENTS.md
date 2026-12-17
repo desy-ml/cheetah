@@ -34,8 +34,8 @@ Never cut: validation at trust boundaries, error handling that prevents data los
 ## Project-Specific Information
 
 - **Environment**: Use the global `cheetah-dev` conda environment or the environment in the `env` directory within the repository directory if they are available.
-- **Code Style & Formatting**: All files should be formatted with formatters and follow their best practices. For Python, use `black`, `isort`, and `flake8`. Other files should be formatted according to Prettier.
-- **Terminology**: Use `vectorised` and `vectorisation` when describing parallel simulations and their tensor dimensions.
+- **Code Style & Formatting**: All files should be formatted with formatters and follow their best practices. For Python, use `black`, `isort`, and `flake8`. Other files should be formatted according to Prettier. The maximum line length is 88 characters, and as much of each line as possible should be used (within other formatting requirements), avoiding premature or unnecessary line breaks.
+- **Terminology**: Use `vectorised` and `vectorisation` (not `batched` or `batch`, which are considered wrong) when describing parallel simulations and their tensor dimensions.
 - **Numeric Literals**: Float literals should always show the decimal point and at least one digit after it, even if they are whole numbers (e.g., `1.0`). Int literals and exponential style literals (e.g., `1e9`) don't need this.
 - **Changelog Entries**: Changelog entries end in a period only when they also contain other punctuation marks like commas; otherwise, they do not end in a period. New changelog entries should always be appended to the bottom of the respective section.
 - **YAML Files**: The correct suffix for YAML files is `.yaml`.
@@ -44,3 +44,4 @@ Never cut: validation at trust boundaries, error handling that prevents data los
 - **Simulations**: All simulations must be as fast as possible (and optimised to achieve that), and they must be fully differentiable and have usable smooth gradients.
 - **Docstrings**: All function, method and class definitions must have a docstring. If they are only for internal use and the arguments' meanings are reasonably obvious, a short docstring suffices; otherwise, a proper docstring with argument and return descriptions is needed.
 - **Variable Naming for Quantities**: Always use `num` (e.g. `num_particles`, `num_bins`) rather than `n` or other abbreviations in variable names representing counts or quantities.
+- **Unused Return Values**: Assign unused function return values to a wildcard (`_ = ...`) to show that ignoring the return value is intentional.
