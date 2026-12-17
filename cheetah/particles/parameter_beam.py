@@ -1,10 +1,13 @@
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
 import torch
 
 from cheetah.particles.beam import Beam
 from cheetah.particles.particle_beam import ParticleBeam
 from cheetah.particles.species import Species
+
+if TYPE_CHECKING:
+    import ocelot
 
 
 class ParameterBeam(Beam):
@@ -418,7 +421,7 @@ class ParameterBeam(Beam):
     @classmethod
     def from_ocelot(
         cls,
-        parray,
+        parray: "ocelot.ParticleArray",
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
     ) -> Self:

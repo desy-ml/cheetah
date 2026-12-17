@@ -1,10 +1,13 @@
 from abc import ABC, abstractmethod
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
 import torch
 from torch import nn
 
 from cheetah.particles.species import Species
+
+if TYPE_CHECKING:
+    import ocelot
 
 
 class Beam(ABC, nn.Module):
@@ -180,7 +183,7 @@ class Beam(ABC, nn.Module):
     @abstractmethod
     def from_ocelot(
         cls,
-        parray,
+        parray: "ocelot.ParticleArray",
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
     ) -> Self:

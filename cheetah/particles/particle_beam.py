@@ -24,6 +24,7 @@ from cheetah.utils import (
 
 if TYPE_CHECKING:
     import beamphysics as openpmd
+    import ocelot
 
     from cheetah.particles.parameter_beam import ParameterBeam
 
@@ -811,7 +812,7 @@ class ParticleBeam(Beam):
     @classmethod
     def from_ocelot(
         cls,
-        parray,
+        parray: "ocelot.ParticleArray",
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
     ) -> Self:
