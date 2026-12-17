@@ -12,7 +12,7 @@
 
 ### 🐛 Bug fixes
 
-- Fix issue that `is_mps_available_and_functional` fails when torch tensor default dtype is set to float64. (see #744) (@cr-xu)
+- Fix issue where `is_mps_available_and_functional` fails when torch default dtype is set to float64 (see #744) (@cr-xu)
 
 ### 🐆 Other
 
