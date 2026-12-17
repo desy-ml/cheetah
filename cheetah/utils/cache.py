@@ -34,8 +34,7 @@ def cache_transfer_map(func):
         have_features_changed = cached_features is None or any(
             (
                 not (
-                    isinstance(cached_feature, torch.Tensor)
-                    and current_feature is cached_feature
+                    current_feature is cached_feature
                     and current_feature._version == cached_version
                     and current_feature.requires_grad == cached_requires_grad
                 )
