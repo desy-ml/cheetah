@@ -654,7 +654,7 @@ class Segment(Element):
         )
 
     def beam_along_segment_generator(
-        self, incoming: Beam, resolution: float | None = None
+        self, incoming: Beam, resolution: torch.Tensor | None = None
     ) -> Iterator[Beam]:
         """
         Generator for beam objects along the segment either at the end of each element
@@ -671,7 +671,7 @@ class Segment(Element):
         # If a resolution is passed, run this method for the split Segment
         if resolution is not None:
             yield from self.__class__(
-                elements=self.split(torch.as_tensor(resolution)),
+                elements=self.split(resolution),
                 name=f"{self.name}_split",
             ).beam_along_segment_generator(incoming)
         else:
@@ -685,7 +685,7 @@ class Segment(Element):
         self,
         attr_names: tuple[str, ...] | str,
         incoming: Beam,
-        resolution: float | None = None,
+        resolution: torch.Tensor | None = None,
     ) -> tuple[torch.Tensor, ...] | torch.Tensor:
         """
         Get metrics along the segment either at the end of each element or at a given
@@ -796,7 +796,7 @@ class Segment(Element):
     def plot_mean_and_std(
         self,
         incoming: Beam,
-        resolution: float | None = None,
+        resolution: torch.Tensor | None = None,
         vector_idx: tuple | None = None,
         axx: plt.Axes | None = None,
         axy: plt.Axes | None = None,
@@ -862,7 +862,7 @@ class Segment(Element):
     def plot_overview(
         self,
         incoming: Beam,
-        resolution: float | None = None,
+        resolution: torch.Tensor | None = None,
         vector_idx: tuple | None = None,
         fig: matplotlib.figure.Figure | None = None,
     ) -> matplotlib.figure.Figure:
@@ -903,7 +903,7 @@ class Segment(Element):
         self,
         incoming: Beam,
         attr_names: tuple[str, ...] | str,
-        resolution: float | None = None,
+        resolution: torch.Tensor | None = None,
         vector_idx: tuple | None = None,
         ax: plt.Axes | None = None,
     ) -> plt.Axes:
@@ -950,7 +950,7 @@ class Segment(Element):
         self,
         incoming: Beam,
         attr_names: tuple[str, ...] | str,
-        resolution: float | None = None,
+        resolution: torch.Tensor | None = None,
         vector_idx: tuple | None = None,
         fig: matplotlib.figure.Figure | None = None,
     ) -> matplotlib.figure.Figure:
