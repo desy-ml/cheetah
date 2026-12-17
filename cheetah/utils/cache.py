@@ -31,23 +31,19 @@ def cache_transfer_map(func):
         # cached.
         features = [getattr(self, name) for name in self.defining_features]
         cached_features = cache.get("features")
-        features_changed = (
-            cached_features is None
-            or len(features) != len(cached_features)
-            or any(
-                (
-                    not (
-                        isinstance(old, torch.Tensor)
-                        and new is old
-                        and new._version == old_version
-                        and new.requires_grad == old_requires_grad
-                    )
-                    if isinstance(new, torch.Tensor)
-                    else isinstance(old, torch.Tensor) or new != old
+        features_changed = cached_features is None or any(
+            (
+                not (
+                    isinstance(old, torch.Tensor)
+                    and new is old
+                    and new._version == old_version
+                    and new.requires_grad == old_requires_grad
                 )
-                for new, (old, old_version, old_requires_grad) in zip(
-                    features, cached_features
-                )
+                if isinstance(new, torch.Tensor)
+                else isinstance(old, torch.Tensor) or new != old
+            )
+            for new, (old, old_version, old_requires_grad) in zip(
+                features, cached_features
             )
         )
 
