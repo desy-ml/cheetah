@@ -426,3 +426,210 @@ def test_space_charge_with_aperture_cutoff():
     )
     # Check that the number of surviving particles is less than the initial number
     assert outgoing_beam_with_aperture.survival_probabilities.sum(dim=-1).max() < 10_000
+
+
+def _alpha_species() -> cheetah.Species:
+    """Return a doubly charged alpha-particle `Species` in `float64`."""
+    alpha_mass_ev = (
+        physical_constants["alpha particle mass energy equivalent in MeV"][0] * 1e6
+    )
+    return cheetah.Species(
+        "alpha",
+        num_elementary_charges=torch.tensor(2.0, dtype=torch.float64),
+        mass_eV=torch.tensor(alpha_mass_ev, dtype=torch.float64),
+    )
+
+
+def _doubling_ratios(
+    species: cheetah.Species,
+    kinetic_energy: float,
+    total_charge: float = 1e-8,
+    offset_sigma: tuple[float, float] = (0.0, 0.0),
+) -> list[torch.Tensor]:
+    """
+    Track a cold uniform 3D ellipsoid over its closed-form doubling length and return
+    the `(x, y, tau)` RMS expansion ratios.
+    """
+    z = species.num_elementary_charges.abs()
+    energy = torch.tensor(kinetic_energy, dtype=torch.float64) + species.mass_eV
+    gamma = energy / species.mass_eV
+    beta = (1.0 - gamma.square().reciprocal()).sqrt()
+    r0 = torch.tensor(1e-3, dtype=torch.float64)
+    r_c = (
+        z.square()
+        * constants.elementary_charge
+        / (4.0 * torch.pi * constants.epsilon_0 * species.mass_eV)
+    )
+    torch.manual_seed(1)
+    beam = cheetah.ParticleBeam.uniform_3d_ellipsoid(
+        num_particles=100_000,
+        total_charge=torch.tensor(total_charge, dtype=torch.float64),
+        energy=energy,
+        radius_x=r0,
+        radius_y=r0,
+        radius_tau=r0 / gamma / beta,
+        sigma_px=torch.tensor(1e-15, dtype=torch.float64),
+        sigma_py=torch.tensor(1e-15, dtype=torch.float64),
+        sigma_p=torch.tensor(1e-15, dtype=torch.float64),
+        species=species,
+        dtype=torch.float64,
+    )
+    particles = beam.particles.clone()
+    particles[..., 0] += offset_sigma[0] * beam.sigma_x
+    particles[..., 4] += offset_sigma[1] * beam.sigma_tau
+    beam = cheetah.ParticleBeam(
+        particles,
+        beam.energy,
+        particle_charges=beam.particle_charges,
+        species=species,
+        dtype=torch.float64,
+    )
+    sqrt2 = torch.tensor(2.0, dtype=torch.float64).sqrt()
+    kappa = 1.0 + (sqrt2 / 4.0) * (3.0 + 2.0 * sqrt2).log()
+    nb = beam.total_charge.abs() / (z * constants.elementary_charge)
+    length = beta * gamma * kappa * (r0.pow(3) / (nb * r_c)).sqrt()
+    segment = cheetah.Segment(
+        elements=[
+            cheetah.Drift(length / 6.0, dtype=torch.float64),
+            cheetah.SpaceChargeKick(length / 3.0, dtype=torch.float64),
+            cheetah.Drift(length / 3.0, dtype=torch.float64),
+            cheetah.SpaceChargeKick(length / 3.0, dtype=torch.float64),
+            cheetah.Drift(length / 3.0, dtype=torch.float64),
+            cheetah.SpaceChargeKick(length / 3.0, dtype=torch.float64),
+            cheetah.Drift(length / 6.0, dtype=torch.float64),
+        ]
+    )
+    outgoing = segment.track(beam)
+    return [
+        getattr(outgoing, f"sigma_{axis}") / getattr(beam, f"sigma_{axis}")
+        for axis in ("x", "y", "tau")
+    ]
+
+
+@pytest.mark.parametrize(
+    "offset_sigma",
+    [(0.0, 0.0), (3.0, 0.0), (0.0, 3.0)],
+    ids=["centred", "offset_x", "offset_tau"],
+)
+def test_cold_uniform_beam_expansion_low_beta(offset_sigma):
+    """
+    Tests that non-relativistic protons (`beta` ~ 0.046) double in size, including
+    when offset from the origin.
+    """
+    species = cheetah.Species("proton", dtype=torch.float64)
+    for ratio in _doubling_ratios(species, 1e6, offset_sigma=offset_sigma):
+        torch.testing.assert_close(
+            ratio, torch.tensor(2.0, dtype=ratio.dtype), rtol=2e-2, atol=0.0
+        )
+
+
+@pytest.mark.parametrize(
+    "kinetic_energy",
+    [
+        2.0
+        * physical_constants["alpha particle mass energy equivalent in MeV"][0]
+        * 1e6,
+        4e6,
+    ],
+    ids=["beta_0.94", "beta_0.046"],
+)
+def test_cold_uniform_beam_expansion_charge_state(kinetic_energy):
+    """
+    Tests that a `Z = 2` ion beam doubles over its closed-form doubling length at
+    both relativistic and non-relativistic velocities.
+    """
+    for ratio in _doubling_ratios(_alpha_species(), kinetic_energy):
+        torch.testing.assert_close(
+            ratio, torch.tensor(2.0, dtype=ratio.dtype), rtol=2e-2, atol=0.0
+        )
+
+
+def test_cold_uniform_beam_expansion_negative_charges():
+    """
+    Tests that electrons with negative `particle_charges` repel rather than attract.
+    """
+    species = cheetah.Species("electron", dtype=torch.float64)
+    for ratio in _doubling_ratios(species, 2.5e8, total_charge=-1e-8):
+        torch.testing.assert_close(
+            ratio, torch.tensor(2.0, dtype=ratio.dtype), rtol=2e-2, atol=0.0
+        )
+
+
+def test_integrated_green_function_matches_shifted_grids():
+    """
+    Tests that vertex-based `_integrated_green_function` matches the 8 shifted-grid
+    reference evaluation.
+    """
+    beam = cheetah.ParticleBeam.uniform_3d_ellipsoid(
+        num_particles=1000,
+        total_charge=torch.tensor(1e-8, dtype=torch.float64),
+        energy=torch.tensor(1e9, dtype=torch.float64),
+        radius_x=torch.tensor(1e-3, dtype=torch.float64),
+        radius_y=torch.tensor(2e-3, dtype=torch.float64),
+        radius_tau=torch.tensor(3e-3, dtype=torch.float64),
+        dtype=torch.float64,
+    )
+    shape = (16, 24, 32)
+    kick = cheetah.SpaceChargeKick(
+        torch.tensor(0.1, dtype=torch.float64),
+        grid_shape=shape,
+        dtype=torch.float64,
+    )
+    cell = torch.tensor([[1e-4, 2e-4, 3e-4]], dtype=torch.float64)
+    green = kick._integrated_green_function(beam, cell)
+    d = cell[0] * torch.stack(
+        [
+            torch.tensor(1.0, dtype=torch.float64),
+            torch.tensor(1.0, dtype=torch.float64),
+            beam.relativistic_gamma,
+        ]
+    )
+    grids = torch.meshgrid(
+        *[torch.arange(n, dtype=torch.float64) * di for n, di in zip(shape, d)],
+        indexing="ij",
+    )
+    ref = sum(
+        (-1) ** (sx + sy + st)
+        * kick._integrated_potential(
+            grids[0] + (0.5 - sx) * d[0],
+            grids[1] + (0.5 - sy) * d[1],
+            grids[2] + (0.5 - st) * d[2],
+        )
+        for sx in (0, 1)
+        for sy in (0, 1)
+        for st in (0, 1)
+    )
+    first = green[..., : shape[0], : shape[1], : shape[2]]
+    assert ((first - ref).abs().max() / ref.abs().max()) < 1e-11
+
+
+@pytest.mark.parametrize("kinetic_energy", [1e6, 2.5e8], ids=["beta_0.046", "beta_0.6"])
+def test_mirror_symmetric_beam_gets_no_net_kick(kinetic_energy):
+    """
+    Tests that a beam symmetric under `(x, y, tau) -> -(x, y, tau)` receives no net
+    momentum kick.
+    """
+    species = cheetah.Species("proton", dtype=torch.float64)
+    energy = torch.tensor(kinetic_energy, dtype=torch.float64) + species.mass_eV
+    gamma = energy / species.mass_eV
+    beta = (1.0 - gamma.square().reciprocal()).sqrt()
+    torch.manual_seed(1)
+    half = torch.randn(10_000, 7, dtype=torch.float64)
+    half[:, :6] *= torch.tensor(
+        [1e-3, 1e-4, 2e-3, 1e-4, 1e-3 / beta, 1e-4], dtype=torch.float64
+    )
+    particles = torch.cat([half, -half])
+    particles[:, 6] = 1.0
+    beam = cheetah.ParticleBeam(
+        particles,
+        energy,
+        particle_charges=torch.full((20_000,), 1e-13, dtype=torch.float64),
+        species=species,
+        dtype=torch.float64,
+    )
+    kick = cheetah.SpaceChargeKick(
+        torch.tensor(0.01, dtype=torch.float64), dtype=torch.float64
+    )
+    change = kick.track(beam).to_xyz_pxpypz() - beam.to_xyz_pxpypz()
+    for i in (1, 3, 5):
+        assert change[:, i].mean().abs() < 1e-9 * change[:, i].std()
