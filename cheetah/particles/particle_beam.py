@@ -96,11 +96,8 @@ class ParticleBeam(Beam):
             (
                 particle_charges
                 if particle_charges is not None
-                else torch.full(
-                    (particles.shape[-2],),
-                    float(self.species.charge_coulomb),
-                    **factory_kwargs,
-                )
+                else torch.ones(particles.shape[-2], **factory_kwargs)
+                * self.species.charge_coulomb
             ),
         )
         self.register_buffer(
