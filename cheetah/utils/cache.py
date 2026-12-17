@@ -40,7 +40,7 @@ def cache_transfer_map(func):
                     and new.requires_grad == old_requires_grad
                 )
                 if isinstance(new, torch.Tensor)
-                else isinstance(old, torch.Tensor) or new != old
+                else new != old
             )
             for new, (old, old_version, old_requires_grad) in zip(
                 features, cached_features
