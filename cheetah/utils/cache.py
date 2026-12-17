@@ -34,18 +34,16 @@ def cache_transfer_map(func):
         has_any_feature_changed = cached_features is None or any(
             (
                 not (
-                    current_feature is cached_feature
-                    and current_feature._version == cached_version
-                    and current_feature.requires_grad == cached_requires_grad
+                    current is cached
+                    and current._version == cached_version
+                    and current.requires_grad == cached_requires_grad
                 )
-                if isinstance(current_feature, torch.Tensor)
-                else current_feature != cached_feature
+                if isinstance(current, torch.Tensor)
+                else current != cached
             )
-            for current_feature, (
-                cached_feature,
-                cached_version,
-                cached_requires_grad,
-            ) in zip(current_features, cached_features)
+            for current, (cached, cached_version, cached_requires_grad) in zip(
+                current_features, cached_features
+            )
         )
 
         # Recompute the transfer map if element features or call arguments have changed
