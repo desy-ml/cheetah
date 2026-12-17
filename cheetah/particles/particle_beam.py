@@ -583,7 +583,7 @@ class ParticleBeam(Beam):
         species: Species | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ):
+    ) -> Self:
         """
         Generate a particle beam with spatially uniformly distributed particles inside
         an ellipsoid, i.e. a waterbag distribution.

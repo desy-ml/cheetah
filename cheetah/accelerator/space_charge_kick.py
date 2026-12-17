@@ -299,8 +299,8 @@ class SpaceChargeKick(Element):
         self,
         beam: ParticleBeam,
         xp_coordinates: torch.Tensor,
-        cell_size,
-        grid_dimensions,
+        cell_size: torch.Tensor,
+        grid_dimensions: torch.Tensor,
     ) -> torch.Tensor:  # Works only for ParticleBeam at this stage
         """
         Solves the Poisson equation for the given charge density, using FFT convolution.

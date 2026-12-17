@@ -48,26 +48,26 @@ def determine_prefixed_unit_and_tick_formatter(
 class NoSymbolPercentFormatter(matplotlib.ticker.FuncFormatter):
     """Formatter for percentages without the percent symbol."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(lambda x, _: f"{x * 100:.1f}")
 
 
 class IdentityFormatter(matplotlib.ticker.FuncFormatter):
     """Formatter for base values."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(lambda x, _: f"{x:.0f}")
 
 
 class MilliFormatter(matplotlib.ticker.FuncFormatter):
     """Formatter for milli values."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(lambda x, _: f"{x * 1e3:.0f}")
 
 
 class MicroFormatter(matplotlib.ticker.FuncFormatter):
     """Formatter for micro values."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(lambda x, _: f"{x * 1e6:.0f}")

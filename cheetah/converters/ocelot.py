@@ -1,14 +1,17 @@
 import warnings
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 import torch
 
 import cheetah
 from cheetah.utils import DefaultParameterWarning, UnknownElementWarning
 
+if TYPE_CHECKING:
+    import ocelot
+
 
 def convert_element(
-    element,
+    element: "ocelot.Element",
     sanitize_name: bool | None = None,
     device: torch.device | None = None,
     dtype: torch.dtype | None = None,

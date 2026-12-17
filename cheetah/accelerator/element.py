@@ -197,7 +197,7 @@ class Element(ABC, nn.Module):
         else:
             raise TypeError(f"Parameter incoming is of invalid type {type(incoming)}")
 
-    def _track_second_order(self, incoming: Beam):
+    def _track_second_order(self, incoming: Beam) -> Beam:
         """
         Track particles through the element with second-order effects. Currently, second
         order tracking is only supported for `ParticleBeam`.

@@ -87,7 +87,7 @@ class Dipole(Element):
         metadata: dict | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ):
+    ) -> None:
         factory_kwargs = {"device": device, "dtype": dtype}
         super().__init__(
             name=name, sanitize_name=sanitize_name, metadata=metadata, **factory_kwargs
@@ -149,7 +149,7 @@ class Dipole(Element):
         return self._e1
 
     @dipole_e1.setter
-    def dipole_e1(self, value: torch.Tensor):
+    def dipole_e1(self, value: torch.Tensor) -> None:
         self._e1 = value
 
     @property
@@ -157,7 +157,7 @@ class Dipole(Element):
         return self._e2
 
     @dipole_e2.setter
-    def dipole_e2(self, value: torch.Tensor):
+    def dipole_e2(self, value: torch.Tensor) -> None:
         self._e2 = value
 
     @property

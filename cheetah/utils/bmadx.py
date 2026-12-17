@@ -259,7 +259,7 @@ def calculate_quadrupole_coefficients(
     return [[a11, a12], [a21, a22]], [c1, c2, c3]
 
 
-def sqrt_one(x):
+def sqrt_one(x: torch.Tensor) -> torch.Tensor:
     """Routine to calculate Sqrt[1+x] - 1 to machine precision."""
     sq = (1 + x).sqrt()
     rad = sq + 1
@@ -302,7 +302,9 @@ def track_a_drift(
     return x_out, y_out, z_out
 
 
-def particle_rf_time(z, pz, p0c, mc2):
+def particle_rf_time(
+    z: torch.Tensor, pz: torch.Tensor, p0c: torch.Tensor, mc2: torch.Tensor
+) -> torch.Tensor:
     """Returns rf time of Particle p."""
     beta = (
         (1 + pz)
@@ -314,11 +316,11 @@ def particle_rf_time(z, pz, p0c, mc2):
     return time
 
 
-def sinc(x):
+def sinc(x: torch.Tensor) -> torch.Tensor:
     """sinc(x) = sin(x)/x."""
     return (x / torch.pi).sinc()
 
 
-def cosc(x):
+def cosc(x: torch.Tensor) -> torch.Tensor:
     """cosc(x) = (cos(x)-1)/x^2 = -1/2 [sinc(x/2)]^2"""
     return -0.5 * sinc(x / 2).square()

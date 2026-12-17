@@ -92,7 +92,9 @@ class Sextupole(Element):
         return drift_matrix(length=self.length, species=species, energy=energy)
 
     @cache_transfer_map
-    def second_order_transfer_map(self, energy, species):
+    def second_order_transfer_map(
+        self, energy: torch.Tensor, species: Species
+    ) -> torch.Tensor:
         zero = self.length.new_zeros(())
 
         T = base_ttensor(

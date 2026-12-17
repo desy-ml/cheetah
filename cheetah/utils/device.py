@@ -1,7 +1,7 @@
 import torch
 
 
-def is_mps_available_and_functional():
+def is_mps_available_and_functional() -> bool:
     """Check if MPS is available and functional (for GitHub Actions)."""
     if not torch.backends.mps.is_available():
         return False

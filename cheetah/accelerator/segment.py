@@ -1,7 +1,7 @@
 from copy import deepcopy
 from functools import reduce
 from pathlib import Path
-from typing import Any, Iterator, Literal, Self
+from typing import TYPE_CHECKING, Any, Iterator, Literal, Self
 
 import matplotlib
 import matplotlib.pyplot as plt
@@ -21,6 +21,9 @@ from cheetah.utils import (
     merge_element_names,
     squash_index_for_unavailable_dims,
 )
+
+if TYPE_CHECKING:
+    import ocelot
 
 generate_unique_name = UniqueNameGenerator(prefix="unnamed_element")
 
@@ -426,7 +429,7 @@ class Segment(Element):
     @classmethod
     def from_ocelot(
         cls,
-        cell,
+        cell: "list[ocelot.Element]",
         name: str | None = None,
         sanitize_names: bool | None = None,
         device: torch.device | None = None,
