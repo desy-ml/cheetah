@@ -12,6 +12,9 @@
 
 ### 🐛 Bug fixes
 
+- Fix issue where `is_mps_available_and_functional` fails when torch default dtype is set to float64 (see #744) (@cr-xu)
+- Fix stale transfer map cache in `cache_transfer_map` when defining-feature tensors are replaced and their memory addresses are reused (see #745) (@jank324, @Hespe)
+
 ### 🐆 Other
 
 - Remove `workflow_dispatch` trigger from PyPI publish workflow and omit `v` prefix from GitHub release titles (see #736) (@jank324, @Hespe)

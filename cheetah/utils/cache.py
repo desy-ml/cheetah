@@ -27,26 +27,32 @@ def cache_transfer_map(func):
             self._cache[func.__name__] = {}
         cache: dict[str, Any] = self._cache[func.__name__]
 
-        # Build a validity key to check if element features have changed
-        feature_validity_key = tuple()
-        for feature_name in self.defining_features:
-            feature = getattr(self, feature_name)
-            if isinstance(feature, torch.Tensor):
-                feature_validity_key += (
-                    id(feature),
-                    feature._version,
-                    feature.requires_grad,
+        # Check if element features or call arguments have changed. Keep strong
+        # references to tensor features so their memory addresses cannot be reused while
+        # cached.
+        current_features = [getattr(self, name) for name in self.defining_features]
+        cached_features = cache.get("features")
+        has_any_feature_changed = cached_features is None or any(
+            (
+                not (
+                    current is cached
+                    and current._version == cached_version
+                    and current.requires_grad == cached_requires_grad
                 )
-            else:
-                feature_validity_key += (feature,)
+                if isinstance(current, torch.Tensor)
+                else current != cached
+            )
+            for current, (cached, cached_version, cached_requires_grad) in zip(
+                current_features, cached_features
+            )
+        )
 
-        # Recompute the transfer map if element features have changed
-        if feature_validity_key != cache.get("feature_validity_key", None) or any(
+        # Recompute the transfer map if element features or call arguments have changed
+        if has_any_feature_changed or any(
             cached is None
             or not (
                 passed.dtype == cached.dtype
                 and passed.device == cached.device
-                and passed.requires_grad == cached.requires_grad
                 and torch.equal(passed, cached)
             )
             for passed, cached in zip(
@@ -60,7 +66,14 @@ def cache_transfer_map(func):
         ):
             cache["result"] = func(self, energy, species)
 
-            cache["feature_validity_key"] = feature_validity_key
+            cache["features"] = [
+                (
+                    (feature, feature._version, feature.requires_grad)
+                    if isinstance(feature, torch.Tensor)
+                    else (feature, None, None)
+                )
+                for feature in current_features
+            ]
             cache["energy"] = energy.clone()
             cache["num_elementary_charges"] = species.num_elementary_charges.clone()
             cache["mass_eV"] = species.mass_eV.clone()
