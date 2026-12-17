@@ -12,6 +12,8 @@
 
 ### 🐛 Bug fixes
 
+- Fix stale transfer map cache in `cache_transfer_map` when defining-feature tensors are replaced and their memory addresses are reused (see #745) (@jank324, @Hespe)
+
 - Fix issue where `is_mps_available_and_functional` fails when torch default dtype is set to float64 (see #744) (@cr-xu)
 
 ### 🐆 Other
@@ -30,6 +32,8 @@
 - Implement `Patch` element for coordinate transformations and orbit offsets, including import from Bmad. (see #578) (@roussel-ryan, @phys-cgarnier, @jank324)
 
 ### 🐛 Bug fixes
+
+- Fix stale transfer map cache in `cache_transfer_map` when defining-feature tensors are replaced and their memory addresses are reused (see #745) (@jank324, @Hespe)
 
 - Fix Bmad lattice conversion issues with overlay and group definitions, wildcard element references, scientific notation in expressions, unary signs, and mapping of `type` and `alias` fields to element `metadata`. (see #663) (@roussel-ryan, @jank324)
 - Fix the Ocelot import method to properly import a `TDCavity` to `TransverseDeflectingCavity` (see #676) (@cr-xu)
@@ -67,6 +71,8 @@
 
 ### 🐛 Bug fixes
 
+- Fix stale transfer map cache in `cache_transfer_map` when defining-feature tensors are replaced and their memory addresses are reused (see #745) (@jank324, @Hespe)
+
 - Fix `Sextupole` not being skippable if its tracking method is set to `linear` (see #655) (@Hespe)
 - Fix issue where `ParticleBeam.randomly_subsampled` method would not be stochastic if the `random_state` argument was not passed. This also fixes a test failure introduced by changes on the MPS backend in PyTorch 2.13. (see #655) (@jank324, @Hespe)
 - Fix a bug where some magnet names that are invalid identifiers (i.e. cannot be used with the `segment.element_name` syntax) would not be sanitised correctly (e.g. when they start with a digit). (see #658) (@jank324, @Hespe)
@@ -95,6 +101,8 @@
 
 ### 🐛 Bug fixes
 
+- Fix stale transfer map cache in `cache_transfer_map` when defining-feature tensors are replaced and their memory addresses are reused (see #745) (@jank324, @Hespe)
+
 - Fix an issue where off-diagonal elements are not included in the conversion from `ParameterBeam` to `ParticleBeam` (see #635) (@cr-xu)
 
 ### 🐆 Other
@@ -112,6 +120,8 @@
 - All plotting functions in `Segment` now accept an optional axes or figure object with an interface loosely mimicking that of [_Seaborn_](https://seaborn.pydata.org). If they are passed one, they use it, otherwise they create one themselves. Either way, they return the axes or figure they used. (see #604) (@jank324)
 
 ### 🐛 Bug fixes
+
+- Fix stale transfer map cache in `cache_transfer_map` when defining-feature tensors are replaced and their memory addresses are reused (see #745) (@jank324, @Hespe)
 
 - RPN parsing was made more robust to missing whitespace in expressions, and arc trig expressions were added to infix parsing. (see #585) (@amylizzle)
 - Fix issue, where the first example in the gradient-based optimisation notebook from the docs would not run because the `k1` of the quadrupoles was set to `0.0`, which causes the gradients to be undefined (see #588, #603) (@jank324, @cr-xu)
@@ -139,6 +149,8 @@
 - New warning about elements with a length of 0.0 not being 3D rendered to-scale (see #610) (@amylizzle, @jank324)
 
 ### 🐛 Bug fixes
+
+- Fix stale transfer map cache in `cache_transfer_map` when defining-feature tensors are replaced and their memory addresses are reused (see #745) (@jank324, @Hespe)
 
 - Fixed rotation orientation of dipoles and quadrupoles when rendering 3D models (see #610) (@amylizzle)
 - Fix bug when reading `null` fields from LatticeJSON files (see #619) (@alekseevpavel04)
@@ -178,6 +190,8 @@ This major release comes with significant overhauls of some core components of C
 
 ### 🐛 Bug fixes
 
+- Fix stale transfer map cache in `cache_transfer_map` when defining-feature tensors are replaced and their memory addresses are reused (see #745) (@jank324, @Hespe)
+
 - Shorten `__repr__` of `Segment` for large lattices to prevent debugging slowdowns (see #529) (@Hespe)
 - Fix typo saying Bmad in Elegant import method docstring (see #531) (@jank324)
 - Remove division by zero in `Cavity` for off-crest phase (see #549, #550) (@Hespe)
@@ -214,6 +228,8 @@ This major release comes with significant overhauls of some core components of C
 
 ### 🐛 Bug fixes
 
+- Fix stale transfer map cache in `cache_transfer_map` when defining-feature tensors are replaced and their memory addresses are reused (see #745) (@jank324, @Hespe)
+
 - Fix various `dtype` and `device` pertaining to `ParticleBeam`, `Species` and `SpaceChargeKick` (see #485, #486, #490, #491) (@Hespe, @jank324, @adhamrait)
 - Remove incorrect implementation of `split` from `HorizontalCorrector` and `VerticalCorrector` (see #480) (@Hespe)
 
@@ -243,6 +259,8 @@ This major release comes with significant overhauls of some core components of C
 
 ### 🐛 Bug fixes
 
+- Fix stale transfer map cache in `cache_transfer_map` when defining-feature tensors are replaced and their memory addresses are reused (see #745) (@jank324, @Hespe)
+
 - Fix issue that `base_rmatrix` has large error for small `k1` values even for double precision (see #469) (@cr-xu)
 - Rework the covariance computation in `ParticleBeam.as_parameter_beam` to fix an issue that caused the covariance to be computed incorrectly for vectorised beams (see #471) (@cr-xu, @jank324, @Hespe)
 - Unrecognised element properties in Bmad and Elegant lattice files now print a warning instead of exiting with an `AssertionError` (see #415) (@amylizzle, @jank324)
@@ -270,6 +288,8 @@ This major release comes with significant overhauls of some core components of C
 - Rotation matrices are no longer computed twice for forward and backward phase space rotations (see #452) (@Hespe)
 
 ### 🐛 Bug fixes
+
+- Fix stale transfer map cache in `cache_transfer_map` when defining-feature tensors are replaced and their memory addresses are reused (see #745) (@jank324, @Hespe)
 
 - Fix issue where `Dipole` with `tracking_method="bmadx"` and `angle=0.0` would output `NaN` values as a result of a division by zero (see #434) (@jank324)
 - Fix issue in CI space-charge tests (incorrect beam duration in non-relativistic case) (see #446) (@RemiLehe)
@@ -305,6 +325,8 @@ This major release comes with significant overhauls of some core components of C
 - Add a `Sextupole` element (see #406) (@jank324, @Hespe)
 
 ### 🐛 Bug fixes
+
+- Fix stale transfer map cache in `cache_transfer_map` when defining-feature tensors are replaced and their memory addresses are reused (see #745) (@jank324, @Hespe)
 
 - Fix issue where semicolons after an Elegant line would cause parsing to fail (see #383) (@amylizzle)
 - Fix Twiss plot to plot samples also after elements in nested (see #388) (@RemiLehe)
@@ -348,6 +370,8 @@ This major release comes with significant overhauls of some core components of C
 - Various optimisations for a roughly 2x speed improvement over `v0.7.0` (see #367) (@jank324, @Hespe)
 
 ### 🐛 Bug fixes
+
+- Fix stale transfer map cache in `cache_transfer_map` when defining-feature tensors are replaced and their memory addresses are reused (see #745) (@jank324, @Hespe)
 
 - Fix issue where a space before a comma could cause the Elegant and Bmad converters to fail (see #327) (@jank324)
 - Fix issue of `BPM` and `Screen` not properly converting the `dtype` of their readings (see #335) (@Hespe)
@@ -402,6 +426,8 @@ We are proud to announce this new major release of Cheetah! This is probably the
 
 ### 🐛 Bug fixes
 
+- Fix stale transfer map cache in `cache_transfer_map` when defining-feature tensors are replaced and their memory addresses are reused (see #745) (@jank324, @Hespe)
+
 - Now all `Element` have a default length of `torch.zeros((1))`, fixing occasional issues with using elements without length, such as `Marker`, `BPM`, `Screen`, and `Aperture`. (see #143) (@cr-xu)
 - Fix bug in `Cavity` `_track_beam` (see #150) (@jp-ga)
 - Fix issue where dipoles would not get a unique name by default (see #186) (@Hespe)
@@ -449,6 +475,8 @@ We are proud to announce this new major release of Cheetah! This is probably the
 
 ### 🐛 Bug fixes
 
+- Fix stale transfer map cache in `cache_transfer_map` when defining-feature tensors are replaced and their memory addresses are reused (see #745) (@jank324, @Hespe)
+
 - Fix bug in `Cavity` transfer map bug. (see #129 and #135) (@cr-xu)
 
 ### 🐆 Other
@@ -467,6 +495,8 @@ We are proud to announce this new major release of Cheetah! This is probably the
 - Add opt-in speed optimisations (see #88) (@jank324)
 
 ### 🐛 Bug fixes
+
+- Fix stale transfer map cache in `cache_transfer_map` when defining-feature tensors are replaced and their memory addresses are reused (see #745) (@jank324, @Hespe)
 
 - Fix the transfer maps in `Drift` and `Dipole`; Add R56 in horizontal and vertical correctors modelling (see #90) (@cr-xu)
 - Fix fringe_field_exit of `Dipole` is overwritten by `fringe_field` bug (see #99) (@cr-xu)
@@ -489,6 +519,8 @@ We are proud to announce this new major release of Cheetah! This is probably the
 
 ### 🐛 Bug fixes
 
+- Fix stale transfer map cache in `cache_transfer_map` when defining-feature tensors are replaced and their memory addresses are reused (see #745) (@jank324, @Hespe)
+
 - Fix issue where `converters` submodule was not installed properly (see 1562496) (@jank324)
 
 ## [v0.6.0](https://github.com/desy-ml/cheetah/releases/tag/v0.6.0) (2023-09-15)
@@ -510,6 +542,8 @@ We are proud to announce this new major release of Cheetah! This is probably the
 
 ### 🐛 Bug fixes
 
+- Fix stale transfer map cache in `cache_transfer_map` when defining-feature tensors are replaced and their memory addresses are reused (see #745) (@jank324, @Hespe)
+
 - Fix dependencies on readthedocs (see #54) (@jank324)
 - Fix error when tracking `ParameterBeam` through segment on CPU (see #68) (@cr-xu)
 
@@ -525,6 +559,8 @@ We are proud to announce this new major release of Cheetah! This is probably the
 - Better error messages when beam and accelerator devices don't match (@FelixTheilen)
 
 ### 🐛 Bug fixes
+
+- Fix stale transfer map cache in `cache_transfer_map` when defining-feature tensors are replaced and their memory addresses are reused (see #745) (@jank324, @Hespe)
 
 - Fix BPM issue with `ParameterBeam` (@FelixTheilen)
 - Fix wrong screen reading dimensions (@cr-xu)
