@@ -783,8 +783,8 @@ class Segment(Element):
 
         ax.plot([0.0, plot_ss[-1].item()], [0.0, 0.0], "--", color="black")
 
-        for element, s_elem in zip(self.elements, plot_ss[:-1]):
-            element.plot(s_elem, vector_idx, ax)
+        for element, s in zip(self.elements, plot_ss[:-1]):
+            element.plot(s, vector_idx, ax)
 
         ax.set_ylim(-1, 1)
         ax.set_xlabel("s (m)")
