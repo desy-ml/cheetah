@@ -375,7 +375,7 @@ class Cavity(Element):
 
         patch = Rectangle(
             (plot_s.item(), 0.0),
-            float(plot_length),
+            plot_length.item(),
             height,
             color="gold",
             alpha=alpha,

@@ -5,7 +5,7 @@
 ### 🚨 Breaking Changes
 
 - Change `Screen.extent` shape from `(4,)` to `(2, 2)` (see #680) (@jank324)
-- Move `num_particles` to the end of `ParticleBeam.from_parameters` and `ParticleBeam.from_twiss`, and align `ParticleBeam.from_twiss` parameter order with `Beam.from_twiss`. (see #715) (@jank324)
+- Move `num_particles` to the end of `ParticleBeam.from_parameters` and `ParticleBeam.from_twiss`, and align `ParticleBeam.from_twiss` parameter order with `Beam.from_twiss` (see #715) (@jank324)
 
 ### 🚀 Features
 
@@ -19,7 +19,7 @@
 ### 🐆 Other
 
 - Remove `workflow_dispatch` trigger from PyPI publish workflow and omit `v` prefix from GitHub release titles (see #736) (@jank324, @Hespe)
-- Add type checking with Pyrefly in CI, and resolve core type annotations across Beam and Element classes. (see #715) (@jank324)
+- Add type checking with Pyrefly in CI, and resolve core type annotations across Beam and Element classes (see #715) (@jank324, @Hespe)
 
 ### 🌟 First Time Contributors
 
