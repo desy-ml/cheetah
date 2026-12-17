@@ -116,9 +116,8 @@ class ParticleBeam(Beam):
         )
 
     @classmethod
-    def from_parameters(  # type: ignore[override]
+    def from_parameters(
         cls,
-        num_particles: int = 100_000,
         mu_x: torch.Tensor | None = None,
         mu_px: torch.Tensor | None = None,
         mu_y: torch.Tensor | None = None,
@@ -152,11 +151,11 @@ class ParticleBeam(Beam):
         species: Species | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
+        num_particles: int = 100_000,
     ) -> Self:
         """
         Generate Cheetah Beam of random particles.
 
-        :param num_particles: Number of particles to generate.
         :param mu_x: Center of the particle distribution on x in meters.
         :param mu_px: Center of the particle distribution on px, dimensionless.
         :param mu_y: Center of the particle distribution on y in meters.
@@ -195,6 +194,7 @@ class ParticleBeam(Beam):
         :param species: Particle species of the beam. Defaults to electron.
         :param device: Device that the beam creates its tensors on.
         :param dtype: Data type of the tensors created by the beam.
+        :param num_particles: Number of particles to generate.
         :return: ParticleBeam with random particles.
         """
         factory_kwargs = {"device": device, "dtype": dtype}
@@ -441,28 +441,28 @@ class ParticleBeam(Beam):
         )
 
     @classmethod
-    def from_twiss(  # type: ignore[override]
+    def from_twiss(
         cls,
-        num_particles: int = 100_000,
         beta_x: torch.Tensor | None = None,
         alpha_x: torch.Tensor | None = None,
         emittance_x: torch.Tensor | None = None,
         beta_y: torch.Tensor | None = None,
         alpha_y: torch.Tensor | None = None,
         emittance_y: torch.Tensor | None = None,
+        sigma_tau: torch.Tensor | None = None,
+        sigma_p: torch.Tensor | None = None,
+        cov_taup: torch.Tensor | None = None,
         dispersion_x: torch.Tensor | None = None,
         dispersion_px: torch.Tensor | None = None,
         dispersion_y: torch.Tensor | None = None,
         dispersion_py: torch.Tensor | None = None,
         energy: torch.Tensor | None = None,
-        sigma_tau: torch.Tensor | None = None,
-        sigma_p: torch.Tensor | None = None,
-        cov_taup: torch.Tensor | None = None,
         total_charge: torch.Tensor | None = None,
         s: torch.Tensor | None = None,
         species: Species | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
+        num_particles: int = 100_000,
     ) -> Self:
         factory_kwargs = {"device": device, "dtype": dtype}
 
