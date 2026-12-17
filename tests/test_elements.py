@@ -361,17 +361,23 @@ def test_transfer_map_cache_invalidation_repeated_reassignment():
     energy = torch.tensor(155e6)
     species = cheetah.Species("electron")
 
-    expected_5 = cheetah.Quadrupole(
+    expected = cheetah.Quadrupole(
         length=torch.tensor(0.5), k1=torch.tensor(5.0)
     ).first_order_transfer_map(energy, species)
 
+    # Repeat often enough to trigger allocator address reuse
     for _ in range(500):
+        # Populate cache
         quadrupole.k1 = torch.tensor(1.0)
         _ = quadrupole.first_order_transfer_map(energy, species)
+
+        # Assign twice very quickly so the cached tensor is freed and the new one may
+        # reuse its address
         quadrupole.k1 = torch.tensor(7.0)
         quadrupole.k1 = torch.tensor(5.0)
         actual = quadrupole.first_order_transfer_map(energy, species)
-        assert torch.equal(actual, expected_5)
+
+        assert torch.equal(actual, expected)
 
 
 @pytest.mark.for_every_element("element")
