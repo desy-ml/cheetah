@@ -29,26 +29,28 @@ def cache_transfer_map(func):
         # Check if element features or call arguments have changed. Keep strong
         # references to tensor features so their memory addresses cannot be reused while
         # cached.
-        features = [getattr(self, name) for name in self.defining_features]
+        current_features = [getattr(self, name) for name in self.defining_features]
         cached_features = cache.get("features")
-        features_changed = cached_features is None or any(
+        have_features_changed = cached_features is None or any(
             (
                 not (
-                    isinstance(old, torch.Tensor)
-                    and new is old
-                    and new._version == old_version
-                    and new.requires_grad == old_requires_grad
+                    isinstance(cached_feature, torch.Tensor)
+                    and current_feature is cached_feature
+                    and current_feature._version == cached_version
+                    and current_feature.requires_grad == cached_requires_grad
                 )
-                if isinstance(new, torch.Tensor)
-                else new != old
+                if isinstance(current_feature, torch.Tensor)
+                else current_feature != cached_feature
             )
-            for new, (old, old_version, old_requires_grad) in zip(
-                features, cached_features
-            )
+            for current_feature, (
+                cached_feature,
+                cached_version,
+                cached_requires_grad,
+            ) in zip(current_features, cached_features)
         )
 
         # Recompute the transfer map if element features or call arguments have changed
-        if features_changed or any(
+        if have_features_changed or any(
             not (
                 passed.dtype == cached.dtype
                 and passed.device == cached.device
@@ -72,7 +74,7 @@ def cache_transfer_map(func):
                     if isinstance(f, torch.Tensor)
                     else (f, None, None)
                 )
-                for f in features
+                for f in current_features
             ]
             cache["energy"] = energy.clone()
             cache["num_elementary_charges"] = species.num_elementary_charges.clone()
