@@ -19,7 +19,6 @@ generate_unique_name = UniqueNameGenerator(prefix="unnamed_element")
 
 
 class Screen(Element):
-    _read_beam: Beam | None
     """
     Diagnostic screen in a particle accelerator.
 
@@ -65,6 +64,7 @@ class Screen(Element):
     misalignment: torch.Tensor
     kde_bandwidth: torch.Tensor
     cached_reading: torch.Tensor | None
+    _read_beam: Beam | None
 
     def __init__(
         self,
