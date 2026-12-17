@@ -1,6 +1,6 @@
 import matplotlib.pyplot as plt
 import torch
-from scipy.constants import elementary_charge, epsilon_0, speed_of_light
+from scipy.constants import epsilon_0, speed_of_light
 
 from cheetah.accelerator.element import Element
 from cheetah.particles import ParticleBeam
@@ -137,7 +137,8 @@ class SpaceChargeKick(Element):
             positions=xp_coordinates[..., [0, 2, 4]],
             bins=self.grid_shape,
             extent=torch.stack([-grid_dimensions, grid_dimensions], dim=-1),
-            charges=beam.particle_charges * beam.survival_probabilities,
+            # Deposit charge magnitude; repulsive force sign is set in `_compute_forces`
+            charges=beam.particle_charges.abs() * beam.survival_probabilities,
         )
 
         # Normalise by the cell volume to get density
@@ -176,63 +177,34 @@ class SpaceChargeKick(Element):
         )
         num_grid_points_x, num_grid_points_y, num_grid_points_tau = self.grid_shape
 
-        # Create coordinate grids
-        x = torch.arange(num_grid_points_x, device=beam.particles.device)
-        y = torch.arange(num_grid_points_y, device=beam.particles.device)
-        tau = torch.arange(num_grid_points_tau, device=beam.particles.device)
-        ix_grid, iy_grid, itau_grid = torch.meshgrid(x, y, tau, indexing="ij")
-        x_grid = (
-            ix_grid[None, :, :, :] * dx[..., None, None, None]
-        )  # Shape: [..., nx, ny, nz]
-        y_grid = (
-            iy_grid[None, :, :, :] * dy[..., None, None, None]
-        )  # Shape: [..., nx, ny, nz]
-        tau_grid = (
-            itau_grid[None, :, :, :] * dtau[..., None, None, None]
-        )  # Shape: [..., nx, ny, nz]
-
-        # Compute the Green's function values
+        # Evaluate integrated potential once on the (n + 1)^3 cell vertices
+        ix = (
+            torch.arange(num_grid_points_x + 1, device=dx.device, dtype=dx.dtype) - 0.5
+        ) * dx[..., None]
+        iy = (
+            torch.arange(num_grid_points_y + 1, device=dy.device, dtype=dy.dtype) - 0.5
+        ) * dy[..., None]
+        itau = (
+            torch.arange(num_grid_points_tau + 1, device=dtau.device, dtype=dtau.dtype)
+            - 0.5
+        ) * dtau[..., None]
+        potential = self._integrated_potential(
+            *torch.broadcast_tensors(
+                ix[..., :, None, None],
+                iy[..., None, :, None],
+                itau[..., None, None, :],
+            )
+        )
+        hi, lo = slice(1, None), slice(None, -1)
         G_values = (
-            self._integrated_potential(
-                x_grid + 0.5 * dx[..., None, None, None],
-                y_grid + 0.5 * dy[..., None, None, None],
-                tau_grid + 0.5 * dtau[..., None, None, None],
-            )
-            - self._integrated_potential(
-                x_grid - 0.5 * dx[..., None, None, None],
-                y_grid + 0.5 * dy[..., None, None, None],
-                tau_grid + 0.5 * dtau[..., None, None, None],
-            )
-            - self._integrated_potential(
-                x_grid + 0.5 * dx[..., None, None, None],
-                y_grid - 0.5 * dy[..., None, None, None],
-                tau_grid + 0.5 * dtau[..., None, None, None],
-            )
-            - self._integrated_potential(
-                x_grid + 0.5 * dx[..., None, None, None],
-                y_grid + 0.5 * dy[..., None, None, None],
-                tau_grid - 0.5 * dtau[..., None, None, None],
-            )
-            + self._integrated_potential(
-                x_grid + 0.5 * dx[..., None, None, None],
-                y_grid - 0.5 * dy[..., None, None, None],
-                tau_grid - 0.5 * dtau[..., None, None, None],
-            )
-            + self._integrated_potential(
-                x_grid - 0.5 * dx[..., None, None, None],
-                y_grid + 0.5 * dy[..., None, None, None],
-                tau_grid - 0.5 * dtau[..., None, None, None],
-            )
-            + self._integrated_potential(
-                x_grid - 0.5 * dx[..., None, None, None],
-                y_grid - 0.5 * dy[..., None, None, None],
-                tau_grid + 0.5 * dtau[..., None, None, None],
-            )
-            - self._integrated_potential(
-                x_grid - 0.5 * dx[..., None, None, None],
-                y_grid - 0.5 * dy[..., None, None, None],
-                tau_grid - 0.5 * dtau[..., None, None, None],
-            )
+            potential[..., hi, hi, hi]
+            - potential[..., lo, hi, hi]
+            - potential[..., hi, lo, hi]
+            - potential[..., hi, hi, lo]
+            + potential[..., hi, lo, lo]
+            + potential[..., lo, hi, lo]
+            + potential[..., lo, lo, hi]
+            - potential[..., lo, lo, lo]
         )
 
         # Initialize the grid with double dimensions
@@ -384,11 +356,12 @@ class SpaceChargeKick(Element):
             (*beam.particles.shape[:-1], 3)
         )  # (..., num_particles, 3)
 
-        # Get particle positions
+        # Get particle positions; node `i` sits at cell centre as in
+        # `cloud_in_cell_charge_deposition`
         particle_positions = xp_coordinates[..., [0, 2, 4]]
         normalized_positions = (
             particle_positions + grid_dimensions.unsqueeze(-2)
-        ) / cell_size.unsqueeze(-2)
+        ) / cell_size.unsqueeze(-2) - 0.5
 
         # Find indices of the lower corners of the cells containing the particles
         cell_indices = normalized_positions.floor().to(torch.int)
@@ -450,12 +423,17 @@ class SpaceChargeKick(Element):
             valid_mask, 0
         )  # (..., 8 * num_particles)
 
-        # Compute interpolated forces
+        # Compute interpolated forces; `|q|` ensures same-species self-repulsion
+        # regardless of macroparticle charge sign
         # Cell weights validation is taken care of by the F_x, F_y, F_z values
-        cell_weights_with_e = cell_weights.flatten(start_dim=-2) * elementary_charge
-        values_x = cell_weights_with_e * Fx_values
-        values_y = cell_weights_with_e * Fy_values
-        values_z = cell_weights_with_e * Fz_values
+        cell_weights_with_q = cell_weights.flatten(
+            start_dim=-2
+        ) * beam.species.charge_coulomb.abs().to(
+            device=cell_weights.device, dtype=cell_weights.dtype
+        )
+        values_x = cell_weights_with_q * Fx_values
+        values_y = cell_weights_with_q * Fy_values
+        values_z = cell_weights_with_q * Fz_values
 
         forces_to_add = torch.stack([values_x, values_y, values_z], dim=-1)
 
@@ -527,12 +505,14 @@ class SpaceChargeKick(Element):
         )
         flattened_length_effect = self.effect_length.flatten(end_dim=-1)
 
-        # Compute useful quantities
+        # Compute useful quantities; the grid uses `z = -beta0 * tau`
         grid_dimensions = torch.stack(
             [
                 self.grid_extent_x * flattened_incoming.sigma_x,
                 self.grid_extent_y * flattened_incoming.sigma_y,
-                self.grid_extent_tau * flattened_incoming.sigma_tau,
+                self.grid_extent_tau
+                * flattened_incoming.sigma_tau
+                * flattened_incoming.relativistic_beta,
             ],
             dim=-1,
         )
@@ -549,10 +529,17 @@ class SpaceChargeKick(Element):
             speed_of_light * flattened_incoming.relativistic_beta
         )
 
-        # Change coordinates to apply the space charge effect
+        # Change coordinates to apply the space charge effect, centring positions on the
+        # survival-weighted centroid so offset beams stay inside the grid
         xp_coordinates = flattened_incoming.to_xyz_pxpypz()
+        weights = flattened_incoming.survival_probabilities.unsqueeze(-1)
+        centroid = (xp_coordinates[..., [0, 2, 4]] * weights).sum(
+            dim=-2, keepdim=True
+        ) / weights.sum(dim=-2, keepdim=True)
+        centred_xp = xp_coordinates.clone()
+        centred_xp[..., [0, 2, 4]] = centred_xp[..., [0, 2, 4]] - centroid
         forces = self._compute_forces(
-            flattened_incoming, xp_coordinates, cell_size, grid_dimensions
+            flattened_incoming, centred_xp, cell_size, grid_dimensions
         )
         xp_coordinates[..., 1] = xp_coordinates[..., 1] + forces[..., 0] * dt.unsqueeze(
             -1
