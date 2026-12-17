@@ -485,7 +485,9 @@ def convert_lattice(
 
     # Convert the parsed lattice info to Cheetah elements
     root_element = convert_element(name, context, sanitize_names, device, dtype)
+
     assert isinstance(root_element, cheetah.Segment)
+
     return root_element
 
 
