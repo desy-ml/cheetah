@@ -155,7 +155,7 @@ def quadrupole_coefficients(
 
 def sqrt1pm1(x: torch.Tensor) -> torch.Tensor:
     """
-    Calculates `sqrt(1 + x) - 1` to machine precision.
+    Computes `sqrt(1 + x) - 1`.
 
     Uses the rationalized form `x / (sqrt(1 + x) + 1)` to prevent catastrophic
     cancellation when `|x| << 1`.
