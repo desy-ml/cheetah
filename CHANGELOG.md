@@ -5,8 +5,8 @@
 ### 🚨 Breaking Changes
 
 - Change `Screen.extent` shape from `(4,)` to `(2, 2)` (see #680) (@jank324)
-- Rename `drift_kick_drift` tracking method to `bmad_standard` and remove unused `num_steps` from `Quadrupole` (see #719) (@jank324)
 - Move `num_particles` to the end of `ParticleBeam.from_parameters` and `ParticleBeam.from_twiss`, align `ParticleBeam.from_twiss` parameter order with `Beam.from_twiss`, and require `torch.Tensor` for `resolution` in `Segment` trajectory/plotting methods (see #715) (@jank324, @Hespe)
+- Rename `drift_kick_drift` tracking method to `bmad_standard` and remove unused `num_steps` from `Quadrupole` (see #719) (@jank324)
 
 ### 🚀 Features
 
