@@ -391,7 +391,7 @@ class Screen(Element):
             zorder=2,
         )
         ax.add_patch(patch)
-    
+
         return ax
 
     @property

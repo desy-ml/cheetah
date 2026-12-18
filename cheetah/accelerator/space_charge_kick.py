@@ -605,7 +605,7 @@ class SpaceChargeKick(Element):
         plot_s = s[vector_idx] if s.dim() > 0 else s
 
         ax.axvline(plot_s.item(), ymin=0.01, ymax=0.99, color="orange", linestyle="-")
-        
+
         return ax
 
     @property
