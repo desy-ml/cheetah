@@ -13,6 +13,7 @@ from cheetah.accelerator.custom_transfer_map import CustomTransferMap
 from cheetah.accelerator.drift import Drift
 from cheetah.accelerator.element import Element
 from cheetah.accelerator.marker import Marker
+from cheetah.accelerator.space_charge_kick import SpaceChargeKick
 from cheetah.converters import bmad, elegant, nxtables
 from cheetah.particles import Beam, Species
 from cheetah.utils import (
@@ -374,6 +375,59 @@ class Segment(Element):
 
         return self.__class__(
             elements=merged_elements,
+            name=self.name,
+            sanitize_name=False,
+            metadata=deepcopy(self.metadata),
+        )
+
+    def with_space_charge(
+        self,
+        resolution: torch.Tensor | float,
+        grid_shape: tuple[int, int, int] = (32, 32, 32),
+        grid_extent_x: torch.Tensor | None = None,
+        grid_extent_y: torch.Tensor | None = None,
+        grid_extent_tau: torch.Tensor | None = None,
+    ) -> "Segment":
+        """
+        Return a segment with `SpaceChargeKick` elements interleaved after each
+        non-zero-length element, splitting elements to at most `resolution` where
+        supported.
+
+        :param resolution: Maximum length of each split element in meters.
+        :param grid_shape: Number of grid points in `(x, y, tau)` directions for each
+            `SpaceChargeKick`.
+        :param grid_extent_x: Grid extent in `x` as multiples of beam `sigma_x`.
+        :param grid_extent_y: Grid extent in `y` as multiples of beam `sigma_y`.
+        :param grid_extent_tau: Grid extent in `tau` as multiples of beam `sigma_tau`.
+        :return: Segment with `SpaceChargeKick` elements inserted.
+        """
+        if resolution <= 0.0:
+            raise ValueError("`resolution` must be positive.")
+
+        elements_with_space_charge = []
+        for element in self.split(resolution):
+            if (element.length != 0.0).any():
+                kick = SpaceChargeKick(
+                    effect_length=element.length,
+                    grid_shape=grid_shape,
+                    grid_extent_x=grid_extent_x,
+                    grid_extent_y=grid_extent_y,
+                    grid_extent_tau=grid_extent_tau,
+                    sanitize_name=False,
+                    device=element.length.device,
+                    dtype=element.length.dtype,
+                )
+                # Use 0.51 * length so splittable elements split into exactly 2 halves
+                halves = element.split(element.length.abs().max() * 0.51)
+                if len(halves) == 2:
+                    elements_with_space_charge.extend([halves[0], kick, halves[1]])
+                else:
+                    elements_with_space_charge.extend([element, kick])
+            else:
+                elements_with_space_charge.append(element)
+
+        return self.__class__(
+            elements=elements_with_space_charge,
             name=self.name,
             sanitize_name=False,
             metadata=deepcopy(self.metadata),

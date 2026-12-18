@@ -296,6 +296,7 @@ def test_no_name_warning_on_segment_methods():
         _ = segment.inactive_elements_as_drifts()
 
         _ = segment.transfer_maps_merged(incoming_beam)
+        _ = segment.with_space_charge(resolution=0.5)
         _ = segment.track(incoming_beam)
 
 
@@ -350,6 +351,10 @@ def test_partition_unknown_element():
         pytest.param(
             lambda seg: seg.inactive_elements_as_drifts(),
             id="inactive_elements_as_drifts",
+        ),
+        pytest.param(
+            lambda seg: seg.with_space_charge(resolution=0.5),
+            id="with_space_charge",
         ),
     ],
 )

@@ -32,7 +32,17 @@ Because space charge calculations rely on particle density distribution, this fe
 
 ## Using SpaceChargeKick
 
-To simulate space charge along a drift space, you can interleave `Drift` elements with `SpaceChargeKick` elements.
+The easiest way to add 3D space charge to an existing lattice is with `Segment.with_space_charge`, which splits elements to at most `resolution` and interleaves `SpaceChargeKick` elements:
+
+```python
+import torch
+import cheetah
+
+segment = cheetah.Segment(elements=[cheetah.Drift(length=torch.tensor(1.0))])
+segment_with_sc = segment.with_space_charge(resolution=0.1)
+```
+
+You can also construct a lattice manually by interleaving `Drift` elements with `SpaceChargeKick` elements:
 
 ```python
 import torch

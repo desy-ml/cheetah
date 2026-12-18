@@ -426,3 +426,95 @@ def test_space_charge_with_aperture_cutoff():
     )
     # Check that the number of surviving particles is less than the initial number
     assert outgoing_beam_with_aperture.survival_probabilities.sum(dim=-1).max() < 10_000
+
+
+def test_segment_with_space_charge_beam_expansion():
+    """
+    Test that `Segment.with_space_charge` reproduces the analytical cold uniform beam
+    expansion in a drift.
+    """
+    R0 = torch.tensor(0.001)
+    energy = torch.tensor(2.5e8)
+    rest_energy = torch.tensor(
+        constants.electron_mass
+        * constants.speed_of_light**2
+        / constants.elementary_charge
+    )
+    elementary_charge = torch.tensor(constants.elementary_charge)
+    electron_radius = torch.tensor(physical_constants["classical electron radius"][0])
+    gamma = energy / rest_energy
+    beta = (1.0 - gamma.square().reciprocal()).sqrt()
+
+    incoming = cheetah.ParticleBeam.uniform_3d_ellipsoid(
+        num_particles=100_000,
+        total_charge=torch.tensor(1e-8),
+        energy=energy,
+        radius_x=R0,
+        radius_y=R0,
+        radius_tau=R0 / gamma / beta,
+        sigma_px=torch.tensor(1e-15),
+        sigma_py=torch.tensor(1e-15),
+        sigma_p=torch.tensor(1e-15),
+    )
+
+    kappa = (
+        1.0
+        + (torch.tensor(2.0).sqrt() / 4.0)
+        * (3.0 + 2.0 * torch.tensor(2.0).sqrt()).log()
+    )
+    Nb = incoming.total_charge / elementary_charge
+    section_length = beta * gamma * kappa * (R0.pow(3) / (Nb * electron_radius)).sqrt()
+
+    segment = cheetah.Segment(elements=[cheetah.Drift(section_length)])
+    segment_sc = segment.with_space_charge(resolution=section_length / 3.0)
+    outgoing = segment_sc.track(incoming)
+
+    assert torch.isclose(outgoing.sigma_x, 2.0 * incoming.sigma_x, rtol=2e-2)
+    assert torch.isclose(outgoing.sigma_y, 2.0 * incoming.sigma_y, rtol=2e-2)
+    assert torch.isclose(outgoing.sigma_tau, 2.0 * incoming.sigma_tau, rtol=2e-2)
+
+
+def test_segment_with_space_charge_structure_and_dtype():
+    """
+    Test that `Segment.with_space_charge` splits elements, skips zero-length elements,
+    handles nested segments, preserves length and dtype, and validates `resolution`.
+    """
+    segment = cheetah.Segment(
+        elements=[
+            cheetah.Marker(name="M1"),
+            cheetah.Drift(length=torch.tensor(1.0, dtype=torch.float64)),
+            cheetah.Segment(
+                elements=[
+                    cheetah.Quadrupole(
+                        length=torch.tensor(0.5, dtype=torch.float64),
+                        k1=torch.tensor(2.0, dtype=torch.float64),
+                    ),
+                    cheetah.Screen(name="S1"),
+                ]
+            ),
+        ]
+    )
+
+    segment_sc = segment.with_space_charge(
+        resolution=0.3,
+        grid_shape=(16, 16, 16),
+    )
+
+    torch.testing.assert_close(segment_sc.length, segment.length)
+
+    # Expect 4 drift splits (1.0 / 0.3 -> 4) + 2 quad splits (0.5 / 0.3 -> 2) = 6 kicks
+    kicks = [e for e in segment_sc.elements if isinstance(e, cheetah.SpaceChargeKick)]
+    assert len(kicks) == 6
+    assert all(k.effect_length.dtype == torch.float64 for k in kicks)
+    assert all(k.grid_shape == (16, 16, 16) for k in kicks)
+    torch.testing.assert_close(sum(k.effect_length for k in kicks), segment.length)
+
+    # Verify each SpaceChargeKick has matching effect_length and total length matches
+    for i, element in enumerate(segment_sc.elements):
+        if isinstance(element, cheetah.SpaceChargeKick):
+            prev = segment_sc.elements[i - 1]
+            assert not isinstance(prev, cheetah.SpaceChargeKick)
+            assert element.effect_length > 0.0
+
+    with pytest.raises(ValueError):
+        segment.with_space_charge(resolution=0.0)
