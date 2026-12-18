@@ -246,7 +246,7 @@ def test_superimpose_split_failure_falls_back_to_base(monkeypatch):
     """
     file_path = "tests/resources/lcls/cu_hxr.lat.bmad"
 
-    def _raise_split_assertion_error(self, resolution):
+    def _raise_split_assertion_error(self, resolution=None, num_splits=None):
         raise AssertionError("forced split failure for test")
 
     monkeypatch.setattr(cheetah.Quadrupole, "split", _raise_split_assertion_error)

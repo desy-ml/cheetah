@@ -10,6 +10,7 @@
 - `Segment.from_lattice_json` now supports `sanitize_names` argument to control name sanitization (see #691) (@Hespe)
 - Support conversion of Bmad superimposed elements into Cheetah segments (see #664, #665) (@roussel-ryan, @jank324, @cr-xu)
 - Add `Segment.with_space_charge` convenience method to insert `SpaceChargeKick` elements through a lattice (@jank324)
+- Revise `Element.split` with `num_splits`, `is_splittable`, and `Segment.splitted`, fix zero-length element splitting, and implement `split` for `Sextupole`, `Dipole`, `RBend`, `Undulator`, `Cavity`, and `TransverseDeflectingCavity`. (@jank324)
 
 ### 🐛 Bug fixes
 
