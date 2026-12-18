@@ -335,13 +335,42 @@ class Element(ABC, nn.Module):
             sanitize_name=False,
         )
 
-    def split(self, resolution: torch.Tensor) -> list["Element"]:
+    @property
+    def is_splittable(self) -> bool:
+        """Whether the element can be split into multiple shorter elements."""
+        return False
+
+    def _compute_num_splits(
+        self,
+        resolution: torch.Tensor | float | None = None,
+        num_splits: int | None = None,
+    ) -> int:
+        """Compute the number of splits from `resolution` or `num_splits`."""
+        if num_splits is not None:
+            if num_splits < 1:
+                raise ValueError("`num_splits` must be at least 1.")
+            return int(num_splits)
+        if resolution is None:
+            raise ValueError("Either `resolution` or `num_splits` must be provided.")
+        if resolution <= 0.0:
+            raise ValueError("`resolution` must be positive.")
+        if (self.length == 0.0).all():
+            return 1
+        return max(1, int((self.length.abs().max() / resolution).ceil().item()))
+
+    def split(
+        self,
+        resolution: torch.Tensor | float | None = None,
+        num_splits: int | None = None,
+    ) -> list["Element"]:
         """
-        Split the element into slices no longer than `resolution`. Some elements may not
-        be splittable, in which case a list containing only the element itself is
-        returned.
+        Split the element into slices no longer than `resolution`, or into `num_splits`
+        equal slices. Some elements may not be splittable, in which case a list
+        containing only the element itself is returned.
 
         :param resolution: Length of the longest allowed split in meters.
+        :param num_splits: Exact number of equal slices to split the element into.
+            Overrides `resolution` if provided.
         :return: Ordered sequence of sliced elements.
         """
         return [self]

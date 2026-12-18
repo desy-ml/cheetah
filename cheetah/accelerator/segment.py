@@ -417,9 +417,8 @@ class Segment(Element):
                     device=element.length.device,
                     dtype=element.length.dtype,
                 )
-                # Use 0.51 * length so splittable elements split into exactly 2 halves
-                halves = element.split(element.length.abs().max() * 0.51)
-                if len(halves) == 2:
+                if element.is_splittable:
+                    halves = element.split(num_splits=2)
                     elements_with_space_charge.extend([halves[0], kick, halves[1]])
                 else:
                     elements_with_space_charge.extend([element, kick])
@@ -656,12 +655,43 @@ class Segment(Element):
             sanitize_name=False,
         )
 
-    def split(self, resolution: torch.Tensor) -> list[Element]:
+    @property
+    def is_splittable(self) -> bool:
+        return True
+
+    def split(
+        self,
+        resolution: torch.Tensor | float | None = None,
+        num_splits: int | None = None,
+    ) -> list[Element]:
         return [
             split_element
             for element in self.elements
-            for split_element in element.split(resolution)
+            for split_element in element.split(
+                resolution=resolution, num_splits=num_splits
+            )
         ]
+
+    def splitted(
+        self,
+        resolution: torch.Tensor | float | None = None,
+        num_splits: int | None = None,
+    ) -> "Segment":
+        """
+        Return a new segment with all splittable elements split to at most
+        `resolution` or into `num_splits` equal slices.
+
+        :param resolution: Length of the longest allowed split in meters.
+        :param num_splits: Exact number of equal slices to split each element into.
+            Overrides `resolution` if provided.
+        :return: Segment with split elements.
+        """
+        return self.__class__(
+            elements=self.split(resolution=resolution, num_splits=num_splits),
+            name=self.name,
+            sanitize_name=False,
+            metadata=deepcopy(self.metadata),
+        )
 
     def merge(self, other: "Segment") -> "Segment | None":
         return self.__class__(

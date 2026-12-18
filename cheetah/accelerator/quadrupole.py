@@ -258,8 +258,16 @@ class Quadrupole(Element):
     def is_active(self) -> bool:
         return (self.k1 != 0).any().item()
 
-    def split(self, resolution: torch.Tensor) -> list[Element]:
-        num_splits = (self.length.abs().max() / resolution).ceil().int()
+    @property
+    def is_splittable(self) -> bool:
+        return True
+
+    def split(
+        self,
+        resolution: torch.Tensor | float | None = None,
+        num_splits: int | None = None,
+    ) -> list[Element]:
+        num_splits = self._compute_num_splits(resolution, num_splits)
         return [
             Quadrupole(
                 self.length / num_splits,

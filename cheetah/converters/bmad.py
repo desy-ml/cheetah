@@ -377,7 +377,7 @@ def apply_superimpositions(
         superimposition fails.
     """
     try:
-        base_element_halves = base_element.split(base_element.length / 2.0)
+        base_element_halves = base_element.split(num_splits=2)
         assert (
             len(base_element_halves) == 2
         ), "Base element could not be split into two halves."
