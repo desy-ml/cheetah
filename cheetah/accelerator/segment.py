@@ -562,6 +562,7 @@ class Segment(Element):
         tm = torch.eye(7, device=energy.device, dtype=energy.dtype)
         for element in self.elements:
             tm = element.first_order_transfer_map(energy, species) @ tm
+
         return tm
 
     def track(self, incoming: Beam) -> Beam:
