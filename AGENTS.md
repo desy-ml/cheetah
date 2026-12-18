@@ -34,7 +34,7 @@ Never cut: validation at trust boundaries, error handling that prevents data los
 ## Project-Specific Information
 
 - **Environment**: Use the global `cheetah-dev` conda environment or the environment in the `env` directory within the repository directory if they are available.
-- **Code Style & Formatting**: All files should be formatted with formatters and follow their best practices. For Python, use `black`, `isort`, and `flake8`. Other files should be formatted according to Prettier. The maximum line length is 88 characters, and as much of each line as possible should be used (within other formatting requirements), avoiding premature or unnecessary line breaks. Do not leave trailing commas on multi-line argument lists, tuples, lists, or imports when removing the trailing comma allows `black` to collapse them onto a single line within 88 characters.
+- **Code Style & Formatting**: All files should be formatted with formatters and follow their best practices. For Python, use `black`, `isort`, `flake8`, and `pyrefly check`. Other files should be formatted according to Prettier. The maximum line length is 88 characters, and as much of each line as possible should be used (within other formatting requirements), avoiding premature or unnecessary line breaks. Do not leave trailing commas on multi-line argument lists, tuples, lists, or imports when removing the trailing comma allows `black` to collapse them onto a single line within 88 characters.
 - **Terminology**: Use `vectorised` and `vectorisation` (not `batched` or `batch`, which are considered wrong) when describing parallel simulations and their tensor dimensions.
 - **Numeric Literals**: Float literals should always show the decimal point and at least one digit after it, even if they are whole numbers (e.g., `1.0`), to make floating-point computations visually discernible from integer computations. Use float literals (rather than int literals) for numbers used in floating-point computations. Int literals and exponential style literals (e.g., `1e9`) don't need this.
 - **Changelog Entries**: Changelog entries end in a period only when they also contain other punctuation marks like commas; otherwise, they do not end in a period. New changelog entries should always be appended to the bottom of the respective section.
@@ -45,3 +45,25 @@ Never cut: validation at trust boundaries, error handling that prevents data los
 - **Docstrings**: All function, method and class definitions must have a docstring. If they are only for internal use and the arguments' meanings are reasonably obvious, a short docstring suffices; otherwise, a proper docstring with argument and return descriptions is needed.
 - **Variable Naming for Quantities**: Always use `num` (e.g. `num_particles`, `num_bins`) rather than `n` or other abbreviations in variable names representing counts or quantities.
 - **Unused Return Values**: Assign unused function return values to a wildcard (`_ = ...`) to show that ignoring the return value is intentional.
+
+## Physics & Simulation Invariants for Cheetah
+
+- **7D Coordinate System**: Particle states are 7D vectors $\vec{x} = (x, px, y, py, \tau, \delta, 1)$:
+  - $x, y$: Horizontal and vertical positions in meters ($m$).
+  - $px = P_x / p_0, py = P_y / p_0$: Normalized transverse momenta (dimensionless).
+  - $\tau = ct - s/\beta_0$: Longitudinal position relative to reference particle ($m$); bunch head has $\tau < 0$.
+  - $\delta = (E - E_0) / (p_0 c)$: Relative energy deviation (dimensionless).
+  - $1$: Trailing affine coordinate for thin-lens kicks and transverse misalignments.
+  - **Energy Units**: Always expressed in electronvolts ($eV$) (unlike Ocelot which uses $GeV$).
+- **Differentiability Invariants**:
+  - All particle tracking, transfer maps, and element transformations must support PyTorch automatic differentiation with smooth gradients.
+  - Avoid in-place tensor mutations (e.g. `x[...] = ...`, `tensor.add_()`) that break autograd computational graph backwards passes.
+  - Preserve `device` and `dtype` consistency across all element buffers, parameters, and beam states via factory kwargs.
+- **Element Architecture**:
+  - All accelerator elements subclass `Element` (which subclasses `torch.nn.Module`).
+  - Element physical attributes (length, strength, tilt, misalignments) must be registered with `register_buffer_or_parameter`.
+  - Transfer map methods should be decorated with `@cache_transfer_map`.
+  - Supported tracking methods must be listed in class attribute `supported_tracking_methods`.
+- **Testing & Verification**:
+  - Follow [the element verification workflow](CONTRIBUTING.md#verify-an-element-change) for focused tests, seed reproduction, shared test cases, and gradient checks.
+  - Hamiltonian beamline elements with linear transfer maps must satisfy $R^T J R = J$. In the Cheetah coordinate convention, the longitudinal block of $J$ has the opposite sign to the transverse blocks.

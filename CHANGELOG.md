@@ -13,6 +13,9 @@
 - Add support for vectorisation of `Screen` images when using `method="histogram"` by replacing PyTorch's `histogramdd` with Cheetah-native implementation (see #680) (@jp-ga, @jank324)
 - Perform physics computations directly in Cheetah coordinates for `bmad_standard` tracking in `Drift`, `Quadrupole`, `TransverseDeflectingCavity` and `Dipole`, removing redundant coordinate transformations that were a holdover from the Bmad-X port and achieving up to 1.3x speedups across elements and full lattices. (see #719) (@jank324)
 - Implement `num_steps` slicing in `TransverseDeflectingCavity` `bmad_standard` tracking (see #719) (@jank324)
+- Add compact inspection and summary APIs `Segment.summary` and `Beam.summary` supporting dictionary and string representations (see #721) (@jank324)
+- Add a Cheetah agent skill and optional `mcp` extra for local beamline inspection, tracking, and matching. (see #721) (@jank324)
+- Allow the MCP tracking tool to report beam properties at a named element, along the segment with optional `Screen` readings, and with element `overrides`. (see #721) (@jank324)
 
 ### 🐛 Bug fixes
 
@@ -23,11 +26,16 @@
 - Fix `Quadrupole.plot` and `Sextupole.plot` using `s.shape` instead of `self.length.shape` when indexing `length` (see #715) (@jank324, @Hespe)
 - Fix inaccurate type annotations on `Beam`, `ParticleBeam`, `BmadX`, and `statistics` (see #715) (@jank324, @Hespe)
 - Fix element `plot` methods returning `None` instead of `ax` (see #715) (@jank324, @Hespe)
+- Fix linear quadrupole strength gradients at zero field (see #721) (@jank324)
 
 ### 🐆 Other
 
 - Remove `workflow_dispatch` trigger from PyPI publish workflow and omit `v` prefix from GitHub release titles (see #736) (@jank324, @Hespe)
 - Add type checking with [Pyrefly](https://pyrefly.org) in CI, and resolve core type annotations across Beam and Element classes (see #715, #748) (@jank324, @Hespe)
+- Add an AI assistant setup guide and `llms.txt` documentation index (see #721) (@jank324)
+- Add PEP 561 `py.typed` marker to Cheetah package for static type checking (see #721) (@jank324)
+- Expand `AGENTS.md` with core physics and differentiability invariants for AI agents (see #721) (@jank324)
+- Check beam gradients for element test cases and symplecticity for selected transfer maps (see #721) (@jank324)
 
 ### 🌟 First Time Contributors
 
