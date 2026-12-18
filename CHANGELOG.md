@@ -6,10 +6,13 @@
 
 - Change `Screen.extent` shape from `(4,)` to `(2, 2)` (see #680) (@jank324)
 - Move `num_particles` to the end of `ParticleBeam.from_parameters` and `ParticleBeam.from_twiss`, align `ParticleBeam.from_twiss` parameter order with `Beam.from_twiss`, and require `torch.Tensor` for `resolution` in `Segment` trajectory/plotting methods (see #715) (@jank324, @Hespe)
+- Rename `drift_kick_drift` tracking method to `bmad_standard` and remove unused `num_steps` from `Quadrupole` (see #719) (@jank324)
 
 ### 🚀 Features
 
 - Add support for vectorisation of `Screen` images when using `method="histogram"` by replacing PyTorch's `histogramdd` with Cheetah-native implementation (see #680) (@jp-ga, @jank324)
+- Perform physics computations directly in Cheetah coordinates for `bmad_standard` tracking in `Drift`, `Quadrupole`, `TransverseDeflectingCavity` and `Dipole`, removing redundant coordinate transformations that were a holdover from the Bmad-X port and achieving up to 1.3x speedups across elements and full lattices. (see #719) (@jank324)
+- Implement `num_steps` slicing in `TransverseDeflectingCavity` `bmad_standard` tracking (see #719) (@jank324)
 - Add compact inspection and summary APIs `Segment.summary` and `Beam.summary` supporting dictionary and string representations (see #721) (@jank324)
 - Add a Cheetah agent skill and optional `mcp` extra for local beamline inspection, tracking, and matching. (see #721) (@jank324)
 - Allow the MCP tracking tool to report beam properties at a named element, along the segment with optional `Screen` readings, and with element `overrides`. (see #721) (@jank324)

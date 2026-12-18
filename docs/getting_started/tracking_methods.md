@@ -1,6 +1,6 @@
 # Tracking Methods
 
-Cheetah supports multiple physical tracking methods for propagating beams through accelerator elements. Most elements support three primary tracking methods with linear tracking, second order tracking and drift-kick-drift tracking, from which you can choose depending on your needs for speed and fidelity. Some elements (such as diagnostics or custom physical models) use custom tracking routines that do not fall into the three categories above.
+Cheetah supports multiple physical tracking methods for propagating beams through accelerator elements. Most elements support three primary tracking methods with linear tracking, second order tracking and Bmad-Standard tracking, from which you can choose depending on your needs for speed and fidelity. Some elements (such as diagnostics or custom physical models) use custom tracking routines that do not fall into the three categories above.
 
 ## Supported Tracking Methods
 
@@ -15,8 +15,8 @@ The primary tracking methods supported by Cheetah elements are:
    - Uses second-order transfer tensor ($T$-tensor) multiplication to capture chromatic and geometric aberrations.
    - Supported by: `Drift`, `Dipole`, `Quadrupole`, `Sextupole`.
 
-3. **`"drift_kick_drift"`**
-   - Propagates particles through symplectic drift-kick-drift steps.
+3. **`"bmad_standard"`**
+   - Propagates particles using Bmad's standard tracking equations.
    - Supported by: `Drift`, `Dipole`, `Quadrupole`, `TransverseDeflectingCavity`.
 
 4. **Custom / Element-Specific Methods**
@@ -49,10 +49,10 @@ You can also change the tracking method of an existing element at runtime by mod
 # Check supported methods
 print(
     quadrupole.supported_tracking_methods
-)  # ['linear', 'second_order', 'drift_kick_drift']
+)  # ['linear', 'second_order', 'bmad_standard']
 
-# Switch to drift-kick-drift
-quadrupole.tracking_method = "drift_kick_drift"
+# Switch to Bmad-Standard tracking
+quadrupole.tracking_method = "bmad_standard"
 ```
 
 ### For a Whole Segment

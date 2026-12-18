@@ -34,11 +34,11 @@ ELEMENT_SUBCLASSES_ARGS = {
             "tilt": torch.tensor(0.42),
             "tracking_method": "second_order",
         },
-        "drift_kick_drift": {
+        "bmad_standard": {
             "length": torch.tensor(1.0),
             "angle": torch.tensor([1.0, -2.0]),
             "tilt": torch.tensor(0.42),
-            "tracking_method": "drift_kick_drift",
+            "tracking_method": "bmad_standard",
         },
     },
     cheetah.Drift: {
@@ -47,9 +47,9 @@ ELEMENT_SUBCLASSES_ARGS = {
             "length": torch.tensor([1.0, -1.0]),
             "tracking_method": "second_order",
         },
-        "drift_kick_drift": {
+        "bmad_standard": {
             "length": torch.tensor([1.0, -1.0]),
-            "tracking_method": "drift_kick_drift",
+            "tracking_method": "bmad_standard",
         },
     },
     cheetah.HorizontalCorrector: {
@@ -82,12 +82,12 @@ ELEMENT_SUBCLASSES_ARGS = {
             "misalignment": torch.tensor([0.01, -0.02]),
             "tracking_method": "second_order",
         },
-        "drift_kick_drift": {
+        "bmad_standard": {
             "length": torch.tensor(1.0),
             "k1": torch.tensor([1.0, -2.0]),
             "tilt": torch.tensor(0.42),
             "misalignment": torch.tensor([0.01, -0.02]),
-            "tracking_method": "drift_kick_drift",
+            "tracking_method": "bmad_standard",
         },
     },
     cheetah.RBend: {
@@ -103,11 +103,11 @@ ELEMENT_SUBCLASSES_ARGS = {
             "tilt": torch.tensor(0.42),
             "tracking_method": "second_order",
         },
-        "drift_kick_drift": {
+        "bmad_standard": {
             "length": torch.tensor(1.0),
             "angle": torch.tensor([1.0, -2.0]),
             "tilt": torch.tensor(0.42),
-            "tracking_method": "drift_kick_drift",
+            "tracking_method": "bmad_standard",
         },
     },
     cheetah.Screen: {"default": {}},
@@ -153,12 +153,12 @@ ELEMENT_SUBCLASSES_ARGS = {
             "phase": torch.tensor(0.0),
             "tracking_method": "linear",
         },
-        "drift_kick_drift": {
+        "bmad_standard": {
             "length": torch.tensor(0.5),
             "voltage": torch.tensor(1e6),
             "frequency": torch.tensor(1.3e9),
             "phase": torch.tensor(0.0),
-            "tracking_method": "drift_kick_drift",
+            "tracking_method": "bmad_standard",
         },
     },
     cheetah.Undulator: {
