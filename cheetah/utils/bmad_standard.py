@@ -208,9 +208,9 @@ def track_drift(
 
     :param length: Drift length [m].
     :param x: Horizontal position [m].
-    :param px: Normalized horizontal momentum.
+    :param px: Normalised horizontal momentum.
     :param y: Vertical position [m].
-    :param py: Normalized vertical momentum.
+    :param py: Normalised vertical momentum.
     :param tau: Longitudinal time-like position tau = -c * dt [m].
     :param delta: Relative momentum deviation delta = (p - p0) / p0.
     :param energy0: Reference particle energy [eV].
