@@ -514,6 +514,57 @@ class Dipole(Element):
         return mesh, output_transform
 
     @property
+    def is_splittable(self) -> bool:
+        return True
+
+    def split(
+        self,
+        resolution: torch.Tensor | float | None = None,
+        num_splits: int | None = None,
+    ) -> list[Element]:
+        num_splits = self._compute_num_splits(resolution, num_splits)
+        if num_splits == 1:
+            return [self]
+
+        slice_length = self.length / num_splits
+        slice_angle = self.angle / num_splits
+        factory_kwargs = {"device": self.length.device, "dtype": self.length.dtype}
+
+        slices = []
+        for i in range(num_splits):
+            is_first = i == 0
+            is_last = i == num_splits - 1
+            if is_first and self.fringe_at in ("entrance", "both"):
+                fringe_at = "entrance"
+            elif is_last and self.fringe_at in ("exit", "both"):
+                fringe_at = "exit"
+            else:
+                fringe_at = "neither"
+
+            slices.append(
+                Dipole(
+                    length=slice_length,
+                    angle=slice_angle,
+                    k1=self.k1,
+                    dipole_e1=self.dipole_e1 if is_first else None,
+                    dipole_e2=self.dipole_e2 if is_last else None,
+                    tilt=self.tilt,
+                    gap=self.gap if is_first else None,
+                    gap_exit=self.gap_exit if is_last else None,
+                    fringe_integral=self.fringe_integral if is_first else None,
+                    fringe_integral_exit=self.fringe_integral_exit if is_last else None,
+                    fringe_at=fringe_at,
+                    fringe_type=self.fringe_type,
+                    tracking_method=self.tracking_method,
+                    name=f"{self.name}_split_{i}",
+                    sanitize_name=False,
+                    metadata=self.metadata,
+                    **factory_kwargs,
+                )
+            )
+        return slices
+
+    @property
     def defining_features(self) -> list[str]:
         return super().defining_features + [
             "length",

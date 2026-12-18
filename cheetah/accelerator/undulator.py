@@ -128,6 +128,32 @@ class Undulator(Element):
     def is_skippable(self) -> bool:
         return True
 
+    @property
+    def is_splittable(self) -> bool:
+        return True
+
+    def split(
+        self,
+        resolution: torch.Tensor | float | None = None,
+        num_splits: int | None = None,
+    ) -> list[Element]:
+        num_splits = self._compute_num_splits(resolution, num_splits)
+        slice_length = self.length / num_splits
+        factory_kwargs = {"device": self.length.device, "dtype": self.length.dtype}
+        return [
+            Undulator(
+                length=slice_length,
+                period=self.period,
+                kx=self.kx,
+                ky=self.ky,
+                name=f"{self.name}_split_{i}",
+                sanitize_name=False,
+                metadata=self.metadata,
+                **factory_kwargs,
+            )
+            for i in range(num_splits)
+        ]
+
     def plot(
         self, s: float, vector_idx: tuple | None = None, ax: plt.Axes | None = None
     ) -> plt.Axes:

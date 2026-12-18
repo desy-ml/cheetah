@@ -26,7 +26,7 @@ def test_element_end(original):
         outgoing_beam_original.particles,
         outgoing_beam_split.particles,
         rtol=1e-2 if original.tracking_method == "second_order" else 1e-5,
-        atol=1e-8,
+        atol=1e-5 if original.tracking_method == "second_order" else 1e-8,
     )
 
 

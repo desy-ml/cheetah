@@ -152,6 +152,32 @@ class Sextupole(Element):
             device=self.length.device,
         )
 
+    @property
+    def is_splittable(self) -> bool:
+        return True
+
+    def split(
+        self,
+        resolution: torch.Tensor | float | None = None,
+        num_splits: int | None = None,
+    ) -> list[Element]:
+        num_splits = self._compute_num_splits(resolution, num_splits)
+        return [
+            Sextupole(
+                self.length / num_splits,
+                self.k2,
+                misalignment=self.misalignment,
+                tilt=self.tilt,
+                tracking_method=self.tracking_method,
+                name=f"{self.name}_split_{i}",
+                sanitize_name=False,
+                metadata=self.metadata,
+                dtype=self.length.dtype,
+                device=self.length.device,
+            )
+            for i in range(num_splits)
+        ]
+
     def plot(
         self, s: float, vector_idx: tuple | None = None, ax: plt.Axes | None = None
     ) -> plt.Axes:
