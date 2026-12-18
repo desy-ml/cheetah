@@ -180,7 +180,7 @@ def test_longitudinal_beam_metric(attr_names):
 
 @pytest.mark.parametrize(
     "target_tracking_method",
-    ["linear", "second_order", "drift_kick_drift", "unsupported"],
+    ["linear", "second_order", "bmad_standard", "unsupported"],
 )
 def test_setting_tracking_method(target_tracking_method):
     """

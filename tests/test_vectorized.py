@@ -383,13 +383,13 @@ def test_broadcasting_two_different_inputs(element_with_length):
 def test_broadcasting_two_different_inputs_bmadx(ElementClass):
     """
     Test that broadcasting rules are correctly applied to elements with two different
-    input shapes for elements that have a `"drift_kick_drift"` tracking method.
+    input shapes for elements that have a `"bmad_standard"` tracking method.
     """
     incoming = cheetah.ParticleBeam.from_parameters(
         num_particles=100_000, energy=torch.tensor([154e6, 14e9])
     )
     element = ElementClass(
-        tracking_method="drift_kick_drift", length=torch.tensor([[0.6], [0.5], [0.4]])
+        tracking_method="bmad_standard", length=torch.tensor([[0.6], [0.5], [0.4]])
     )
 
     outgoing = element.track(incoming)

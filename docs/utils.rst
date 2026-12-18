@@ -3,7 +3,7 @@
 Utils
 =====
 
-.. automodule:: utils.bmadx
+.. automodule:: utils.bmad_standard
     :members:
     :undoc-members:
 
