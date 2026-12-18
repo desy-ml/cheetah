@@ -1492,7 +1492,7 @@ class ParticleBeam(Beam):
         ),
         bins: int = 100,
         bin_ranges: (
-            Literal["same", "unit_same"]
+            Literal["unit_same"]
             | tuple[float, float]
             | Sequence[tuple[float, float]]
             | None
