@@ -48,8 +48,7 @@ def cache_transfer_map(func):
 
         # Recompute the transfer map if element features or call arguments have changed
         if has_any_feature_changed or any(
-            cached is None
-            or not (
+            not (
                 passed.dtype == cached.dtype
                 and passed.device == cached.device
                 and torch.equal(passed, cached)
