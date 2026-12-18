@@ -1615,12 +1615,10 @@ class ParticleBeam(Beam):
         else:
             bin_ranges_array = np.asarray(bin_ranges, dtype=float)
             assert bin_ranges_array.shape in [(2,), (len(dimensions), 2)]
-            resolved_bin_ranges = (
-                [(float(bin_ranges_array[0]), float(bin_ranges_array[1]))]
-                * len(dimensions)
-                if bin_ranges_array.shape == (2,)
-                else [(float(r[0]), float(r[1])) for r in bin_ranges_array]
-            )
+            resolved_bin_ranges = [
+                (float(r[0]), float(r[1]))
+                for r in np.broadcast_to(bin_ranges_array, (len(dimensions), 2))
+            ]
 
         # Plot diagonal 1D histograms on the diagonal
         diagonal_axs = [axs[i, i] for i, _ in enumerate(dimensions)]
