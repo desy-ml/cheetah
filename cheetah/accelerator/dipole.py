@@ -258,67 +258,46 @@ class Dipole(Element):
         :param beta0: Reference particle beta.
         :return: x, px, y, py, tau final coordinates.
         """
-        p_norm = (1.0 + 2.0 * delta / beta0.unsqueeze(-1) + delta.square()).sqrt()
+        angle = self.angle.unsqueeze(-1)
+        length = self.length.unsqueeze(-1)
+        beta0 = beta0.unsqueeze(-1)
+
+        p_norm = (1.0 + 2.0 * delta / beta0 + delta.square()).sqrt()
         px_norm = (p_norm.square() - py.square()).sqrt()  # For simplicity
         phi1 = (px / px_norm).arcsin()
-        g = self.angle / self.length
-        gp = g.unsqueeze(-1) / px_norm
-        sinc_angle = (self.angle / torch.pi).sinc().unsqueeze(-1)
-        cosc_angle = -0.5 * (self.angle / (2.0 * torch.pi)).sinc().square().unsqueeze(
-            -1
-        )
+        g = angle / length
+        gp = g / px_norm
+        sinc_angle = (angle / torch.pi).sinc()
+        cosc_angle = -0.5 * (angle / (2.0 * torch.pi)).sinc().square()
 
-        alpha = (
-            2.0
-            * (1.0 + g.unsqueeze(-1) * x)
-            * (self.angle.unsqueeze(-1) + phi1).sin()
-            * self.length.unsqueeze(-1)
-            * sinc_angle
-            - gp
-            * (
-                (1.0 + g.unsqueeze(-1) * x) * self.length.unsqueeze(-1) * sinc_angle
-            ).square()
-        )
+        angle_plus_phi1 = angle + phi1
+        cos_angle_plus_phi1 = angle_plus_phi1.cos()
+        arc_chord = (1.0 + g * x) * length * sinc_angle
+        alpha = 2.0 * arc_chord * angle_plus_phi1.sin() - gp * arc_chord.square()
 
-        x2_t1 = (
-            x * self.angle.cos().unsqueeze(-1)
-            + self.length.unsqueeze(-1).square() * g.unsqueeze(-1) * cosc_angle
-        )
+        x2_t1 = x * angle.cos() + length.square() * g * cosc_angle
+        gp_alpha = gp * alpha
+        x2_t2 = (cos_angle_plus_phi1.square() + gp_alpha).sqrt()
 
-        x2_t2 = (((self.angle.unsqueeze(-1) + phi1).cos().square()) + gp * alpha).sqrt()
-        x2_t3 = (self.angle.unsqueeze(-1) + phi1).cos()
-
-        c1 = x2_t1 + alpha / (x2_t2 + x2_t3)
-        c2 = x2_t1 + alpha * sqrta2minusbdiva(x2_t3, gp * alpha)
+        c1 = x2_t1 + alpha / (x2_t2 + cos_angle_plus_phi1)
+        c2 = x2_t1 + alpha * sqrta2minusbdiva(cos_angle_plus_phi1, gp_alpha)
         x2 = c1.where(
-            (self.angle.unsqueeze(-1) + phi1).abs() < torch.pi / 2.0, c2
+            angle_plus_phi1.abs() < torch.pi / 2.0, c2
         )  # Branch allowed because both sides contain the same inputs
 
-        Lcu = (
-            x2
-            - self.length.square().unsqueeze(-1) * g.unsqueeze(-1) * cosc_angle
-            - x * (self.angle.cos().unsqueeze(-1))
-        )
+        Lcu = x2 - x2_t1
+        Lcv = -length * sinc_angle - x * angle.sin()
 
-        Lcv = -self.length.unsqueeze(-1) * sinc_angle - x * (
-            self.angle.sin().unsqueeze(-1)
-        )
-
-        theta_p = 2.0 * (
-            self.angle.unsqueeze(-1) + phi1 - torch.pi / 2.0 - torch.arctan2(Lcv, Lcu)
-        )
+        theta_p = 2.0 * (angle_plus_phi1 - torch.pi / 2.0 - torch.arctan2(Lcv, Lcu))
 
         Lc = (Lcu.square() + Lcv.square()).sqrt()
         Lp = Lc / (theta_p / (2.0 * torch.pi)).sinc()
+        lp_over_px_norm = Lp / px_norm
 
         x_f = x2
-        px_f = px_norm * (self.angle.unsqueeze(-1) + phi1 - theta_p).sin()
-        y_f = y + py * Lp / px_norm
-        tau_f = (
-            tau
-            + (1.0 / beta0.unsqueeze(-1) + delta) * (Lp / px_norm)
-            - self.length.unsqueeze(-1) / beta0.unsqueeze(-1)
-        )
+        px_f = px_norm * (angle_plus_phi1 - theta_p).sin()
+        y_f = y + py * lp_over_px_norm
+        tau_f = tau + (1.0 / beta0 + delta) * lp_over_px_norm - length / beta0
 
         return x_f, px_f, y_f, py, tau_f
 
