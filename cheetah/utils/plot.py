@@ -1,11 +1,10 @@
-from collections.abc import Sequence
-
 import matplotlib.axis
 import numpy as np
+from numpy.typing import ArrayLike
 
 
 def format_axis_with_prefixed_unit(
-    axis: matplotlib.axis.Axis, base_unit: str, data: Sequence[float] | np.ndarray
+    axis: matplotlib.axis.Axis, base_unit: str, data: ArrayLike
 ) -> None:
     """
     Adds an appropriately prefixed unit to the axis label and sets the tick formatter
@@ -29,7 +28,7 @@ def format_axis_as_percentage(axis: matplotlib.axis.Axis) -> None:
 
 
 def determine_prefixed_unit_and_tick_formatter(
-    base_unit: str, data: Sequence[float] | np.ndarray
+    base_unit: str, data: ArrayLike
 ) -> tuple[str, matplotlib.ticker.FuncFormatter]:
     """
     Considering the order of magnitude of some data points and their base unit,
