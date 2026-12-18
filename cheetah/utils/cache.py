@@ -1,5 +1,4 @@
 import functools
-from typing import Any
 
 import torch
 
@@ -25,7 +24,7 @@ def cache_transfer_map(func):
             self._cache = {}
         if func.__name__ not in self._cache:
             self._cache[func.__name__] = {}
-        cache: dict[str, Any] = self._cache[func.__name__]
+        cache = self._cache[func.__name__]
 
         # Check if element features or call arguments have changed. Keep strong
         # references to tensor features so their memory addresses cannot be reused while
