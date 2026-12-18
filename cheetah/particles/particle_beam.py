@@ -1409,11 +1409,7 @@ class ParticleBeam(Beam):
         y_dimension: Literal["x", "px", "y", "py", "tau", "p"],
         style: Literal["histogram", "contour"] = "histogram",
         bins: int = 100,
-        bin_ranges: (
-            tuple[tuple[float, float], tuple[float, float]]
-            | list[tuple[float, float]]
-            | None
-        ) = None,
+        bin_ranges: tuple[tuple[float, float], tuple[float, float]] | None = None,
         histogram_smoothing: float = 0.0,
         contour_smoothing: float = 3.0,
         pcolormesh_kws: dict[str, Any] | None = None,
