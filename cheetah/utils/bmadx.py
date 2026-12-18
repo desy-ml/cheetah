@@ -226,7 +226,10 @@ def calculate_quadrupole_coefficients(
     length: torch.Tensor,
     rel_p: torch.Tensor,
     eps: float = double_precision_epsilon,
-) -> tuple[list[list[torch.Tensor]], list[torch.Tensor]]:
+) -> tuple[
+    tuple[tuple[torch.Tensor, torch.Tensor], tuple[torch.Tensor, torch.Tensor]],
+    tuple[torch.Tensor, torch.Tensor, torch.Tensor],
+]:
     """
     Returns 2x2 transfer matrix elements aij and the coefficients to calculate the
     change in z position.
@@ -256,7 +259,7 @@ def calculate_quadrupole_coefficients(
     c2 = -k1 * sx.square() / (2 * rel_p)
     c3 = -(cx * sx + length.unsqueeze(-1)) / (4 * rel_p.square())
 
-    return [[a11, a12], [a21, a22]], [c1, c2, c3]
+    return ((a11, a12), (a21, a22)), (c1, c2, c3)
 
 
 def sqrt_one(x: torch.Tensor) -> torch.Tensor:
