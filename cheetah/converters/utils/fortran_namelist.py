@@ -106,7 +106,7 @@ def merge_delimiter_continued_lines(
                 merged_lines[i + num_added_lines] = None
                 num_added_lines += 1
 
-    # Prune None lines and remove spaces again
+    # Prune None lines and remove spaces again (because some spaces may have reappeared)
     return [line.strip() for line in merged_lines if line is not None]
 
 
