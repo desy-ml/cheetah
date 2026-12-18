@@ -12,7 +12,7 @@
 - Add support for vectorisation of `Screen` images when using `method="histogram"` by replacing PyTorch's `histogramdd` with Cheetah-native implementation (see #680) (@jp-ga, @jank324)
 - Add compact inspection and summary APIs `Segment.summary` and `Beam.summary` supporting dictionary and string representations (see #721) (@jank324)
 - Add a Cheetah agent skill and optional `mcp` extra for local beamline inspection, tracking, and matching. (see #721) (@jank324)
-- Allow the MCP tracking tool to report beam properties at a named element (see #721) (@jank324)
+- Allow the MCP tracking tool to report beam properties at a named element, along the segment with optional `Screen` readings, and with element `overrides`. (see #721) (@jank324)
 
 ### 🐛 Bug fixes
 

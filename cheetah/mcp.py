@@ -52,6 +52,45 @@ def _load_lattice(
         raise ToolError(f"Could not load LatticeJSON: {exc}") from exc
 
 
+def _apply_overrides(
+    segment: cheetah.Segment, overrides: dict[str, dict[str, Any]] | None
+) -> cheetah.Segment:
+    """Apply element attribute overrides to a flattened segment."""
+    if not overrides:
+        return segment
+
+    segment = segment.flattened()
+    for element_name, attrs in overrides.items():
+        matches = [
+            element for element in segment.elements if element.name == element_name
+        ]
+        if len(matches) != 1:
+            raise ToolError(f"'{element_name}' must identify exactly one element.")
+        element = matches[0]
+        for attr_name, value in attrs.items():
+            if not hasattr(element, attr_name):
+                raise ToolError(
+                    f"Element '{element_name}' has no attribute '{attr_name}'."
+                )
+            current = getattr(element, attr_name)
+            try:
+                if isinstance(current, torch.Tensor):
+                    setattr(
+                        element,
+                        attr_name,
+                        torch.as_tensor(
+                            value, device=current.device, dtype=current.dtype
+                        ),
+                    )
+                else:
+                    setattr(element, attr_name, value)
+            except (RuntimeError, TypeError, ValueError) as exc:
+                raise ToolError(
+                    f"Could not set '{element_name}.{attr_name}': {exc}"
+                ) from exc
+    return segment
+
+
 def _twiss(
     energy: float,
     beta_x: float,
@@ -90,6 +129,24 @@ def cheetah_inspect_lattice(
     return cast(dict[str, Any], segment.summary())
 
 
+def _create_beam(
+    beam_type: Literal["parameter", "particle"],
+    energy: float,
+    beta_x: float,
+    beta_y: float,
+    alpha_x: float,
+    alpha_y: float,
+    emittance_x: float,
+    emittance_y: float,
+    num_particles: int,
+) -> cheetah.Beam:
+    """Create a `ParameterBeam` or `ParticleBeam` from entrance Twiss parameters."""
+    twiss = _twiss(energy, beta_x, beta_y, alpha_x, alpha_y, emittance_x, emittance_y)
+    if beam_type == "particle":
+        return cheetah.ParticleBeam.from_twiss(num_particles=num_particles, **twiss)
+    return cheetah.ParameterBeam.from_twiss(**twiss)
+
+
 @server.tool()
 @torch.no_grad()
 def cheetah_track_beam(
@@ -105,6 +162,7 @@ def cheetah_track_beam(
     emittance_y: PositiveFloat = 1e-6,
     num_particles: Annotated[int, Field(ge=7)] = 1000,
     end_element: str | None = None,
+    overrides: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """
     Track an electron beam from entrance Twiss parameters. Provide exactly one
@@ -123,25 +181,119 @@ def cheetah_track_beam(
     :param num_particles: Number of macroparticles for a `ParticleBeam`.
     :param end_element: Unique element name from the flattened lattice inspection.
         Track through that element, or through the full lattice if omitted.
+    :param overrides: Mapping of unique element names to attribute overrides, e.g.
+        `{"Q1": {"k1": 5.2}}`.
     :return: Summary of the outgoing beam.
     """
-    segment = _load_lattice(lattice_path, lattice_dict)
+    segment = _apply_overrides(_load_lattice(lattice_path, lattice_dict), overrides)
     if end_element is not None:
         segment = segment.flattened()
         if segment.element_names.count(end_element) != 1:
             raise ToolError(f"'{end_element}' must identify exactly one element.")
         segment = segment.subcell(end=end_element)
-    twiss = _twiss(energy, beta_x, beta_y, alpha_x, alpha_y, emittance_x, emittance_y)
-    incoming_beam: cheetah.Beam
-    if beam_type == "particle":
-        incoming_beam = cheetah.ParticleBeam.from_twiss(
-            num_particles=num_particles, **twiss
-        )
-    else:
-        incoming_beam = cheetah.ParameterBeam.from_twiss(**twiss)
+    incoming_beam = _create_beam(
+        beam_type,
+        energy,
+        beta_x,
+        beta_y,
+        alpha_x,
+        alpha_y,
+        emittance_x,
+        emittance_y,
+        num_particles,
+    )
 
     outgoing_beam = segment.track(incoming_beam)
     return cast(dict[str, Any], outgoing_beam.summary())
+
+
+@server.tool()
+@torch.no_grad()
+def cheetah_track_along_segment(
+    lattice_path: str | None = None,
+    lattice_dict: dict[str, Any] | None = None,
+    beam_type: Literal["parameter", "particle"] = "parameter",
+    energy: ElectronEnergy = 1e8,
+    beta_x: PositiveFloat = 1.0,
+    beta_y: PositiveFloat = 1.0,
+    alpha_x: FiniteFloat = 0.0,
+    alpha_y: FiniteFloat = 0.0,
+    emittance_x: PositiveFloat = 1e-6,
+    emittance_y: PositiveFloat = 1e-6,
+    num_particles: Annotated[int, Field(ge=7)] = 1000,
+    attr_names: list[str] | None = None,
+    include_screens: bool = False,
+    overrides: dict[str, dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """
+    Track an electron beam and return beam attributes after each element (plus
+    entrance), and optionally active `Screen` readings. Provide exactly one lattice
+    source.
+
+    :param lattice_path: Path to a local LatticeJSON file.
+    :param lattice_dict: LatticeJSON data supplied inline.
+    :param beam_type: Track a `ParameterBeam` or a `ParticleBeam`.
+    :param energy: Total reference energy in eV.
+    :param beta_x: Horizontal beta function in metres.
+    :param beta_y: Vertical beta function in metres.
+    :param alpha_x: Dimensionless horizontal alpha function.
+    :param alpha_y: Dimensionless vertical alpha function.
+    :param emittance_x: Horizontal geometric emittance in metre-radians.
+    :param emittance_y: Vertical geometric emittance in metre-radians.
+    :param num_particles: Number of macroparticles for a `ParticleBeam`.
+    :param attr_names: Beam attributes to record at entrance and after each element.
+        Defaults to `["s", "mu_x", "sigma_x", "mu_y", "sigma_y", "beta_x", "beta_y"]`.
+    :param include_screens: Include `reading` and `extent` for active `Screen`
+        elements in the flattened lattice.
+    :param overrides: Mapping of unique element names to attribute overrides, e.g.
+        `{"Q1": {"k1": 5.2}}`.
+    :return: Dictionary with `elements`, `attributes`, and optional `screens`.
+    """
+    segment = _apply_overrides(
+        _load_lattice(lattice_path, lattice_dict), overrides
+    ).flattened()
+    selected_attrs = tuple(
+        attr_names
+        if attr_names is not None
+        else ["s", "mu_x", "sigma_x", "mu_y", "sigma_y", "beta_x", "beta_y"]
+    )
+    if not selected_attrs:
+        raise ToolError("attr_names must not be empty.")
+
+    incoming_beam = _create_beam(
+        beam_type,
+        energy,
+        beta_x,
+        beta_y,
+        alpha_x,
+        alpha_y,
+        emittance_x,
+        emittance_y,
+        num_particles,
+    )
+    try:
+        attr_tensors = segment.get_beam_attrs_along_segment(
+            selected_attrs, incoming_beam
+        )
+    except AttributeError as exc:
+        raise ToolError(f"Invalid beam attribute: {exc}") from exc
+
+    result: dict[str, Any] = {
+        "elements": [None, *segment.element_names],
+        "attributes": {
+            name: tensor.tolist() for name, tensor in zip(selected_attrs, attr_tensors)
+        },
+    }
+    if include_screens:
+        result["screens"] = {
+            element.name: {
+                "extent": element.extent.tolist(),
+                "reading": element.reading.tolist(),
+            }
+            for element in segment.elements
+            if isinstance(element, cheetah.Screen) and element.is_active
+        }
+    return result
 
 
 @server.tool()
@@ -160,6 +312,7 @@ def cheetah_match_beam(
     emittance_y: PositiveFloat = 1e-6,
     steps: Annotated[int, Field(gt=0)] = 50,
     lr: PositiveFloat = 0.1,
+    overrides: dict[str, dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     """
     Tune scalar quadrupoles to match the exit RMS sizes of an electron beam.
@@ -179,10 +332,12 @@ def cheetah_match_beam(
     :param emittance_y: Vertical geometric emittance in metre-radians.
     :param steps: Number of optimiser steps.
     :param lr: Learning rate for the Adam optimiser.
+    :param overrides: Mapping of unique element names to attribute overrides, e.g.
+        `{"Q1": {"k1": 5.2}}`.
     :return: Fitted `k1` values in 1/m², the outgoing beam summary, and the final
         squared error in m².
     """
-    segment = _load_lattice(lattice_path, lattice_dict)
+    segment = _apply_overrides(_load_lattice(lattice_path, lattice_dict), overrides)
     elements = segment.flattened().elements
     quadrupole_strengths: dict[str, nn.Parameter] = {}
     for name in dict.fromkeys(quad_names):

@@ -43,8 +43,13 @@ files and only share files you intend to make available to the MCP client.
 1. Call `cheetah_inspect_lattice` to find element names, positions, and settings.
 2. Call `cheetah_track_beam` with the same lattice and the entrance Twiss
    parameters. The default is an electron `ParameterBeam` at 100 MeV total
-   reference energy. Use `beam_type: "particle"` for macroparticle tracking.
-3. Call `cheetah_match_beam` with the same entrance parameters, the unique
+   reference energy. Use `beam_type: "particle"` for macroparticle tracking, and
+   pass `overrides` (e.g. `{"Q1": {"k1": 5.2}}`) to evaluate modified element
+   settings without editing the lattice file.
+3. Call `cheetah_track_along_segment` to record beam attributes at the entrance
+   and after each element, and optionally include active `Screen` readings with
+   `include_screens: true`.
+4. Call `cheetah_match_beam` with the same entrance parameters, the unique
    `quad_names` to tune, and `target_sigma_x` and `target_sigma_y` in metres.
    Matching requires a non-vectorised lattice. Compare the returned beam sizes
    with your targets and use the fitted `k1` values to update the simulation in Python.

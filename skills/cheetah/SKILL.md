@@ -123,8 +123,9 @@ or an inline `lattice_dict`.
 - **Command**: `python -m cheetah.mcp`
 - **Available Tools**:
   - `cheetah_inspect_lattice`: Inspects element list, types, cumulative $s$, and parameters.
-  - `cheetah_track_beam`: Returns beam properties after the named `end_element` or at the lattice exit.
-  - `cheetah_match_beam`: Uses PyTorch autograd to tune specified quadrupoles to target beam sizes.
+  - `cheetah_track_beam`: Returns beam properties after the named `end_element` or at the lattice exit; accepts optional `overrides` to test modified element settings.
+  - `cheetah_track_along_segment`: Tracks a beam and returns selected beam attributes after each element (plus entrance), and optionally active `Screen` readings (`include_screens=True`).
+  - `cheetah_match_beam`: Uses PyTorch autograd to tune specified quadrupoles to target beam sizes; accepts optional `overrides`.
 
 Compare the final simulated beam sizes with the targets before using the fitted
 strengths. The server keeps the original LatticeJSON file intact.

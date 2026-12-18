@@ -44,6 +44,7 @@ def test_mcp_stdio(tmp_path, mode):
             assert tools == {
                 "cheetah_inspect_lattice",
                 "cheetah_track_beam",
+                "cheetah_track_along_segment",
                 "cheetah_match_beam",
             }
             inspect = await client.call_tool(
@@ -95,6 +96,45 @@ def test_mcp_stdio(tmp_path, mode):
             target_y = target.structured_content["sigma_y"]
             lattice["elements"]["q1"][1]["k1"] = 0.0
 
+            overridden = await client.call_tool(
+                "cheetah_track_beam",
+                {**beam_args, "overrides": {"q1": {"k1": 2.0}}},
+            )
+            assert not overridden.is_error, overridden.content
+            assert overridden.structured_content["sigma_x"] == pytest.approx(target_x)
+            assert overridden.structured_content["sigma_y"] == pytest.approx(target_y)
+
+            screen_lattice = {
+                "root": "line",
+                "lattices": {"line": ["d1", "q1", "d2", "scr1"]},
+                "elements": {
+                    **lattice["elements"],
+                    "scr1": [
+                        "Screen",
+                        {"resolution": [16, 16], "is_active": False},
+                    ],
+                },
+            }
+            along = await client.call_tool(
+                "cheetah_track_along_segment",
+                {
+                    "lattice_dict": screen_lattice,
+                    "beta_x": 2.0,
+                    "alpha_y": -0.5,
+                    "attr_names": ["s", "sigma_x"],
+                    "include_screens": True,
+                    "overrides": {"q1": {"k1": 2.0}, "scr1": {"is_active": True}},
+                },
+            )
+            assert not along.is_error, along.content
+            along_data = along.structured_content
+            assert along_data["elements"] == [None, "d1", "q1", "d2", "scr1"]
+            assert len(along_data["attributes"]["s"]) == 5
+            assert along_data["attributes"]["sigma_x"][-1] == pytest.approx(target_x)
+            assert "scr1" in along_data["screens"]
+            assert len(along_data["screens"]["scr1"]["reading"]) == 16
+            assert len(along_data["screens"]["scr1"]["reading"][0]) == 16
+
             match = await client.call_tool(
                 "cheetah_match_beam",
                 {
@@ -127,6 +167,16 @@ def test_mcp_stdio(tmp_path, mode):
                 "cheetah_track_beam", {**beam_args, "beta_x": -1.0}
             )
             assert bad_beam.is_error
+            bad_override = await client.call_tool(
+                "cheetah_track_beam",
+                {**beam_args, "overrides": {"q1": {"nonexistent_attr": 1.0}}},
+            )
+            assert bad_override.is_error
+            bad_attr = await client.call_tool(
+                "cheetah_track_along_segment",
+                {**beam_args, "attr_names": ["nonexistent_attr"]},
+            )
+            assert bad_attr.is_error
             lattice["elements"]["q1"][0] = "Species"
             bad_lattice = await client.call_tool(
                 "cheetah_inspect_lattice", {"lattice_dict": lattice}
