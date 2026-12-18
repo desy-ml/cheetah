@@ -506,6 +506,7 @@ class Dipole(Element):
             zorder=2,
         )
         ax.add_patch(patch)
+        
         return ax
 
     def to_mesh(
