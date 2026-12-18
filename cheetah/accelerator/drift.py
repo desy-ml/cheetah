@@ -125,6 +125,7 @@ class Drift(Element):
             tau,
             delta,
             incoming.energy,
+            incoming.p0c,
             incoming.species.mass_eV,
         )
 

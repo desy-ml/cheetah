@@ -178,9 +178,10 @@ class Quadrupole(Element):
 
         x, px, y, py, tau, delta = incoming.particles[..., :6].unbind(dim=-1)
         mc2 = incoming.species.mass_eV
+        p0c = incoming.p0c
 
-        p0c, _, beta, p_norm, pz = bmad_standard.longitudinal_kinematics(
-            delta, incoming.energy, mc2
+        _, beta, p_norm, pz = bmad_standard.longitudinal_kinematics(
+            delta, incoming.energy, p0c, mc2
         )
 
         x_offset, y_offset = self.misalignment.unbind(dim=-1)

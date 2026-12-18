@@ -169,24 +169,26 @@ def sqrt1pm1(x: torch.Tensor) -> torch.Tensor:
 def longitudinal_kinematics(
     delta: torch.Tensor,
     energy0: torch.Tensor,
+    p0c: torch.Tensor,
     mc2: torch.Tensor,
-) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
     """
     Computes longitudinal kinematic quantities from Cheetah's energy deviation `delta`.
 
     :param delta: Relative energy deviation delta = (E - E0) / (p0 c).
     :param energy0: Reference particle energy [eV].
+    :param p0c: Reference particle momentum times speed of light [eV].
     :param mc2: Particle rest mass energy [eV].
-    :return: Tuple `(p0c, energy, beta, p_norm, pz)`.
+    :return: Tuple `(energy, beta, p_norm, pz)`.
     """
-    p0c = (energy0.square() - mc2.square()).sqrt()
-    energy = energy0.unsqueeze(-1) + delta * p0c.unsqueeze(-1)
+    p0c_expanded = p0c.unsqueeze(-1)
+    energy = energy0.unsqueeze(-1) + delta * p0c_expanded
     pc = (energy.square() - mc2.square()).sqrt()
     beta = pc / energy
-    p_norm = pc / p0c.unsqueeze(-1)
+    p_norm = pc / p0c_expanded
     pz = p_norm - 1.0
 
-    return p0c, energy, beta, p_norm, pz
+    return energy, beta, p_norm, pz
 
 
 def track_drift(
@@ -198,6 +200,7 @@ def track_drift(
     tau: torch.Tensor,
     delta: torch.Tensor,
     energy0: torch.Tensor,
+    p0c: torch.Tensor,
     mc2: torch.Tensor,
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     """
@@ -211,11 +214,12 @@ def track_drift(
     :param tau: Longitudinal time-like position tau = -c * dt [m].
     :param delta: Relative momentum deviation delta = (p - p0) / p0.
     :param energy0: Reference particle energy [eV].
+    :param p0c: Reference particle momentum times speed of light [eV].
     :param mc2: Particle rest mass energy [eV].
     :return: Updated coordinates (x, y, tau) [m].
     """
     length = length.unsqueeze(-1)
-    _, energy, beta, p_norm, pz = longitudinal_kinematics(delta, energy0, mc2)
+    energy, beta, p_norm, pz = longitudinal_kinematics(delta, energy0, p0c, mc2)
 
     px_dir = px / p_norm
     py_dir = py / p_norm
