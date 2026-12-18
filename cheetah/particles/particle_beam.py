@@ -1363,7 +1363,7 @@ class ParticleBeam(Beam):
         bins: int = 100,
         bin_range: tuple[float, float] | None = None,
         smoothing: float = 0.0,
-        plot_kws: dict | None = None,
+        plot_kws: dict[str, Any] | None = None,
         ax: plt.Axes | None = None,
     ) -> plt.Axes:
         """
@@ -1390,11 +1390,10 @@ class ParticleBeam(Beam):
         if smoothing:
             histogram = gaussian_filter(histogram, smoothing)
 
-        plot_kwargs: dict[str, Any] = {"color": "black", **(plot_kws or {})}
         ax.plot(
             centers,
             histogram / histogram.max(),
-            **plot_kwargs,
+            **{"color": "black"} | (plot_kws or {}),
         )
         ax.set_xlabel(f"{self.PRETTY_DIMENSION_LABELS[dimension]}")
 
@@ -1417,8 +1416,8 @@ class ParticleBeam(Beam):
         ) = None,
         histogram_smoothing: float = 0.0,
         contour_smoothing: float = 3.0,
-        pcolormesh_kws: dict | None = None,
-        contour_kws: dict | None = None,
+        pcolormesh_kws: dict[str, Any] | None = None,
+        contour_kws: dict[str, Any] | None = None,
         ax: plt.Axes | None = None,
     ) -> plt.Axes:
         """
@@ -1457,25 +1456,20 @@ class ParticleBeam(Beam):
         smoothed_histogram = gaussian_filter(histogram, histogram_smoothing)
         clipped_histogram = np.where(smoothed_histogram > 1, smoothed_histogram, np.nan)
         if style == "histogram":
-            pcolormesh_kwargs: dict[str, Any] = {
-                "cmap": "rainbow",
-                **(pcolormesh_kws or {}),
-            }
             ax.pcolormesh(
                 x_edges,
                 y_edges,
                 clipped_histogram.T / smoothed_histogram.max(),
-                **pcolormesh_kwargs,
+                **{"cmap": "rainbow"} | (pcolormesh_kws or {}),
             )
         elif style == "contour":
             contour_histogram = gaussian_filter(histogram, contour_smoothing)
 
-            contour_kwargs: dict[str, Any] = {"levels": 3, **(contour_kws or {})}
             ax.contour(
                 x_centers,
                 y_centers,
                 contour_histogram.T / contour_histogram.max(),
-                **contour_kwargs,
+                **{"levels": 3} | (contour_kws or {}),
             )
 
         ax.set_xlabel(f"{self.PRETTY_DIMENSION_LABELS[x_dimension]}")
