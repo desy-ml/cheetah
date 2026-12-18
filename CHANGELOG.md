@@ -15,6 +15,11 @@
 
 - Fix issue where `is_mps_available_and_functional` fails when torch default dtype is set to float64 (see #744) (@cr-xu)
 - Fix stale transfer map cache in `cache_transfer_map` when defining-feature tensors are replaced and their memory addresses are reused (see #745) (@jank324, @Hespe)
+- Fix `Segment.first_order_transfer_map` returning `None` for non-skippable segments (see #715) (@jank324, @Hespe)
+- Fix `ParticleBeam.plot_distribution` failing on `np.ndarray` `bin_ranges` in NumPy 2 (see #715) (@jank324, @Hespe)
+- Fix `Quadrupole.plot` and `Sextupole.plot` using `s.shape` instead of `self.length.shape` when indexing `length` (see #715) (@jank324, @Hespe)
+- Fix inaccurate type annotations on `Beam`, `ParticleBeam`, `BmadX`, and `statistics` (see #715) (@jank324, @Hespe)
+- Fix element `plot` methods returning `None` instead of `ax` (see #715) (@jank324, @Hespe)
 
 ### 🐆 Other
 
