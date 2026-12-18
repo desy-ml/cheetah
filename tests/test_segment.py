@@ -131,7 +131,7 @@ def test_resolution_longitudinal_beam_generator():
     )
 
     longitudinal_beam_generator = segment.beam_along_segment_generator(
-        incoming=incoming_beam, resolution=0.1
+        incoming=incoming_beam, resolution=torch.tensor(0.1)
     )
     longitudinal_beam_list = list(longitudinal_beam_generator)
 

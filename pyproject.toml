@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=64"]
+requires = ["setuptools>=80", "setuptools-scm[simple]>=9.2"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -40,12 +40,9 @@ mcp = ["mcp>=2.3,<3"]
 all = ["cheetah-accelerator[3d-visualization,openpmd,sdds,mcp]"]
 
 [dependency-groups]
-lint = ["black", "flake8", "flake8-bugbear", "flake8-black", "isort"]
+lint = ["black", "flake8", "flake8-bugbear", "flake8-black", "isort", "pyrefly"]
 test = ["ocelot-collab", "pytest", "pytest-benchmark", "pytest-cov"]
 dev = [{ include-group = "lint" }, { include-group = "test" }]
-
-[tool.setuptools.dynamic]
-version = { attr = "cheetah._version.__version__" }
 
 [tool.setuptools.packages.find]
 where = ["."]
@@ -59,3 +56,8 @@ markers = [
     "for_every_element: Runs a test with an example of each Cheetah `Element` subclass.",
     "fail_because_no_test_case_defined: Mark a test to fail because no test cases are defined for the given `Element` subclass.",
 ]
+
+[tool.pyrefly]
+preset = "basic"
+project-includes = ["cheetah"]
+ignore-missing-imports = ["*"]

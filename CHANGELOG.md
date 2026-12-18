@@ -1,17 +1,49 @@
 # Changelog
 
-## v0.8.5 [🚧 Work in Progress]
+## v0.8.6 [🚧 Work in Progress]
 
 ### 🚨 Breaking Changes
+
+- Change `Screen.extent` shape from `(4,)` to `(2, 2)` (see #680) (@jank324)
+- Move `num_particles` to the end of `ParticleBeam.from_parameters` and `ParticleBeam.from_twiss`, align `ParticleBeam.from_twiss` parameter order with `Beam.from_twiss`, and require `torch.Tensor` for `resolution` in `Segment` trajectory/plotting methods (see #715) (@jank324, @Hespe)
+
+### 🚀 Features
+
+- Add support for vectorisation of `Screen` images when using `method="histogram"` by replacing PyTorch's `histogramdd` with Cheetah-native implementation (see #680) (@jp-ga, @jank324)
+- Add compact inspection and summary APIs `Segment.summary` and `Beam.summary` supporting dictionary and string representations (see #721) (@jank324)
+- Add a Cheetah agent skill and optional `mcp` extra for local beamline inspection, tracking, and matching. (see #721) (@jank324)
+- Allow the MCP tracking tool to report beam properties at a named element (see #721) (@jank324)
+
+### 🐛 Bug fixes
+
+- Fix issue where `is_mps_available_and_functional` fails when torch default dtype is set to float64 (see #744) (@cr-xu)
+- Fix stale transfer map cache in `cache_transfer_map` when defining-feature tensors are replaced and their memory addresses are reused (see #745) (@jank324, @Hespe)
+- Fix `Segment.first_order_transfer_map` returning `None` for non-skippable segments (see #715) (@jank324, @Hespe)
+- Fix `ParticleBeam.plot_distribution` failing on `np.ndarray` `bin_ranges` in NumPy 2 (see #715) (@jank324, @Hespe)
+- Fix `Quadrupole.plot` and `Sextupole.plot` using `s.shape` instead of `self.length.shape` when indexing `length` (see #715) (@jank324, @Hespe)
+- Fix inaccurate type annotations on `Beam`, `ParticleBeam`, `BmadX`, and `statistics` (see #715) (@jank324, @Hespe)
+- Fix element `plot` methods returning `None` instead of `ax` (see #715) (@jank324, @Hespe)
+- Fix linear quadrupole strength gradients at zero field (see #721) (@jank324)
+
+### 🐆 Other
+
+- Remove `workflow_dispatch` trigger from PyPI publish workflow and omit `v` prefix from GitHub release titles (see #736) (@jank324, @Hespe)
+- Add type checking with [Pyrefly](https://pyrefly.org) in CI, and resolve core type annotations across Beam and Element classes (see #715, #748) (@jank324, @Hespe)
+- Add an AI assistant setup guide and `llms.txt` documentation index (see #721) (@jank324)
+- Add PEP 561 `py.typed` marker to Cheetah package for static type checking (see #721) (@jank324)
+- Expand `AGENTS.md` with core physics and differentiability invariants for AI agents (see #721) (@jank324)
+- Check beam gradients for element test cases and symplecticity for selected transfer maps (see #721) (@jank324)
+
+### 🌟 First Time Contributors
+
+## [v0.8.5](https://github.com/desy-ml/cheetah/releases/tag/v0.8.5) (2026-12-02)
 
 ### 🚀 Features
 
 - `TransverseDeflectingCavity` now supports `linear` as a `tracking_method`. (see #678) (@cr-xu)
 - `Segment.from_lattice_json` now supports `sanitize_names` argument to control name sanitization (see #691) (@Hespe)
 - Support conversion of Bmad superimposed elements into Cheetah segments (see #664, #665) (@roussel-ryan, @jank324, @cr-xu)
-- Add compact inspection and summary APIs `Segment.summary` and `Beam.summary` supporting dictionary and string representations (see #721) (@jank324)
-- Add a Cheetah agent skill and optional `mcp` extra for local beamline inspection, tracking, and matching. (see #721) (@jank324)
-- Allow the MCP tracking tool to report beam properties at a named element (see #721) (@jank324)
+- Implement `Patch` element for coordinate transformations and orbit offsets, including import from Bmad. (see #578) (@roussel-ryan, @phys-cgarnier, @jank324)
 
 ### 🐛 Bug fixes
 
@@ -21,7 +53,7 @@
 - Fix `Segment` methods that return new segments to preserve the segment's metadata (see #703) (@Hespe)
 - Fix `sanitize_name` not being passed to all converted elements in `Segment.from_ocelot` (see #691) (@Hespe)
 - Fix NX Tables converter creating 1D drift lengths instead of scalar tensors (see #713) (@jank324)
-- Fix linear quadrupole strength gradients at zero field (see #721) (@jank324)
+- Fix `dtype` and `device` of default attributes in Bmad, Elegant, and Ocelot imports. (see #698) (@Hespe)
 
 ### 🐆 Other
 
@@ -34,12 +66,7 @@
 - Migrate package configuration from `setup.py` to `pyproject.toml` (see #716, #723) (@jank324, @Hespe, @cr-xu)
 - Add `all` optional dependencies extra and recommend it in developer setup instructions (see #723) (@jank324, @cr-xu, @Hespe)
 - Update pre-commit hook versions to latest releases (see #723) (@jank324, @cr-xu, @Hespe)
-- Add an AI assistant setup guide and `llms.txt` documentation index (see #721) (@jank324)
-- Add PEP 561 `py.typed` marker to Cheetah package for static type checking (see #721) (@jank324)
-- Expand `AGENTS.md` with core physics and differentiability invariants for AI agents (see #721) (@jank324)
-- Check beam gradients for element test cases and symplecticity for selected transfer maps (see #721) (@jank324)
-
-### 🌟 First Time Contributors
+- Switch version management to dynamic VCS versioning via `setuptools-scm`, and add release automation workflow and script. (see #722) (@jank324)
 
 ## [v0.8.4](https://github.com/desy-ml/cheetah/releases/tag/v0.8.4) (2026-07-23)
 

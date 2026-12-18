@@ -41,6 +41,10 @@ class Undulator(Element):
 
     supported_tracking_methods = ["linear"]
 
+    period: torch.Tensor
+    kx: torch.Tensor
+    ky: torch.Tensor
+
     def __init__(
         self,
         length: torch.Tensor,
@@ -129,20 +133,30 @@ class Undulator(Element):
         return True
 
     def plot(
-        self, s: float, vector_idx: tuple | None = None, ax: plt.Axes | None = None
+        self,
+        s: torch.Tensor,
+        vector_idx: tuple | None = None,
+        ax: plt.Axes | None = None,
     ) -> plt.Axes:
         ax = ax or plt.subplot(111)
 
         plot_s = s[vector_idx] if s.dim() > 0 else s
         plot_length = self.length[vector_idx] if self.length.dim() > 0 else self.length
 
-        alpha = 1 if self.is_active else 0.2
+        alpha = 1.0 if self.is_active else 0.2
         height = 0.4
 
         patch = Rectangle(
-            (plot_s, 0), plot_length, height, color="tab:purple", alpha=alpha, zorder=2
+            (plot_s.item(), 0.0),
+            plot_length.item(),
+            height,
+            color="tab:purple",
+            alpha=alpha,
+            zorder=2,
         )
         ax.add_patch(patch)
+
+        return ax
 
     @property
     def defining_features(self) -> list[str]:

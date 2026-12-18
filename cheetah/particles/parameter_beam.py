@@ -1,8 +1,13 @@
+from typing import TYPE_CHECKING, Self
+
 import torch
 
 from cheetah.particles.beam import Beam
 from cheetah.particles.particle_beam import ParticleBeam
 from cheetah.particles.species import Species
+
+if TYPE_CHECKING:
+    import ocelot
 
 
 class ParameterBeam(Beam):
@@ -94,7 +99,7 @@ class ParameterBeam(Beam):
         species: Species | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "ParameterBeam":
+    ) -> Self:
         factory_kwargs = {"device": device, "dtype": dtype}
 
         # Set default values without function call in function signature
@@ -301,7 +306,7 @@ class ParameterBeam(Beam):
         species: Species | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "ParameterBeam":
+    ) -> Self:
         factory_kwargs = {"device": device, "dtype": dtype}
 
         # Set default values without function call in function signature
@@ -415,8 +420,11 @@ class ParameterBeam(Beam):
 
     @classmethod
     def from_ocelot(
-        cls, parray, device: torch.device = None, dtype: torch.dtype = None
-    ) -> "ParameterBeam":
+        cls,
+        parray: "ocelot.ParticleArray",
+        device: torch.device | None = None,
+        dtype: torch.dtype | None = None,
+    ) -> Self:
         """Load an Ocelot ParticleArray `parray` as a Cheetah Beam."""
         factory_kwargs = {
             "device": device or torch.get_default_device(),
@@ -443,8 +451,11 @@ class ParameterBeam(Beam):
 
     @classmethod
     def from_astra(
-        cls, path: str, device: torch.device = None, dtype: torch.dtype = None
-    ) -> "ParameterBeam":
+        cls,
+        path: str,
+        device: torch.device | None = None,
+        dtype: torch.dtype | None = None,
+    ) -> Self:
         """Load an Astra particle distribution as a Cheetah Beam."""
         from cheetah.converters.astra import from_astrabeam
 
@@ -507,7 +518,7 @@ class ParameterBeam(Beam):
         species: Species | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "ParameterBeam":
+    ) -> Self:
         """
         Create version of this beam that is transformed to new beam parameters.
 
@@ -758,7 +769,7 @@ class ParameterBeam(Beam):
             "species",
         ]
 
-    def clone(self) -> "ParameterBeam":
+    def clone(self) -> Self:
         return self.__class__(
             mu=self.mu.clone(),
             cov=self.cov.clone(),

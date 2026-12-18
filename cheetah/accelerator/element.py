@@ -1,7 +1,7 @@
 import warnings
 from abc import ABC, abstractmethod
 from copy import deepcopy
-from typing import Any
+from typing import Any, Self
 
 import matplotlib.pyplot as plt
 import torch
@@ -30,6 +30,11 @@ class Element(ABC, nn.Module):
     :param device: Device on which to create the element's tensors.
     :param dtype: Data type of the element's tensors.
     """
+
+    name: str
+    metadata: dict
+    length: torch.Tensor
+    _cache: dict[str, Any]
 
     def __init__(
         self,
@@ -192,7 +197,7 @@ class Element(ABC, nn.Module):
         else:
             raise TypeError(f"Parameter incoming is of invalid type {type(incoming)}")
 
-    def _track_second_order(self, incoming: Beam):
+    def _track_second_order(self, incoming: Beam) -> Beam:
         """
         Track particles through the element with second-order effects. Currently, second
         order tracking is only supported for `ParticleBeam`.
@@ -271,9 +276,12 @@ class Element(ABC, nn.Module):
     def __setattr__(self, name: str, value: Any) -> None:
         # Check if attribute even exists needed because `__setattr__` can be called
         # during the initialisation of the object.
-        if hasattr(self, "defining_features") and name in self.defining_features:
-            self._cached_first_order_transfer_map = None
-            self._cached_second_order_transfer_map = None
+        if (
+            hasattr(self, "_cache")
+            and hasattr(self, "defining_features")
+            and name in self.defining_features
+        ):
+            self._cache.clear()
 
         return super().__setattr__(name, value)
 
@@ -320,7 +328,7 @@ class Element(ABC, nn.Module):
             if isinstance(getattr(self, feature), torch.Tensor)
         ]
 
-    def clone(self) -> "Element":
+    def clone(self) -> Self:
         """Create a copy of the element which does not share the underlying memory."""
         return self.__class__(
             **{
@@ -374,7 +382,10 @@ class Element(ABC, nn.Module):
 
     @abstractmethod
     def plot(
-        self, s: float, vector_idx: tuple | None = None, ax: plt.Axes | None = None
+        self,
+        s: torch.Tensor,
+        vector_idx: tuple | None = None,
+        ax: plt.Axes | None = None,
     ) -> plt.Axes:
         """
         Plot a representation of this element into a `matplotlib` Axes at position `s`.

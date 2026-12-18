@@ -1,9 +1,10 @@
 import matplotlib.axis
 import numpy as np
+from numpy.typing import ArrayLike
 
 
 def format_axis_with_prefixed_unit(
-    axis: matplotlib.axis.Axis, base_unit: str, data: list[float]
+    axis: matplotlib.axis.Axis, base_unit: str, data: ArrayLike
 ) -> None:
     """
     Adds an appropriately prefixed unit to the axis label and sets the tick formatter
@@ -27,7 +28,7 @@ def format_axis_as_percentage(axis: matplotlib.axis.Axis) -> None:
 
 
 def determine_prefixed_unit_and_tick_formatter(
-    base_unit: str, data: list[float]
+    base_unit: str, data: ArrayLike
 ) -> tuple[str, matplotlib.ticker.FuncFormatter]:
     """
     Considering the order of magnitude of some data points and their base unit,
@@ -46,26 +47,26 @@ def determine_prefixed_unit_and_tick_formatter(
 class NoSymbolPercentFormatter(matplotlib.ticker.FuncFormatter):
     """Formatter for percentages without the percent symbol."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(lambda x, _: f"{x * 100:.1f}")
 
 
 class IdentityFormatter(matplotlib.ticker.FuncFormatter):
     """Formatter for base values."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(lambda x, _: f"{x:.0f}")
 
 
 class MilliFormatter(matplotlib.ticker.FuncFormatter):
     """Formatter for milli values."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(lambda x, _: f"{x * 1e3:.0f}")
 
 
 class MicroFormatter(matplotlib.ticker.FuncFormatter):
     """Formatter for micro values."""
 
-    def __init__(self):
+    def __init__(self) -> None:
         super().__init__(lambda x, _: f"{x * 1e6:.0f}")
