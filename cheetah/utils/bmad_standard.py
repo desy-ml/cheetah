@@ -166,6 +166,28 @@ def sqrt1pm1(x: torch.Tensor) -> torch.Tensor:
     return x / ((1.0 + x).sqrt() + 1.0)
 
 
+def longitudinal_kinematics(
+    delta: torch.Tensor,
+    energy0: torch.Tensor,
+    mc2: torch.Tensor,
+) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor, torch.Tensor]:
+    """
+    Computes longitudinal kinematic quantities from Cheetah's energy deviation `delta`.
+
+    :param delta: Relative energy deviation delta = (E - E0) / (p0 c).
+    :param energy0: Reference particle energy [eV].
+    :param mc2: Particle rest mass energy [eV].
+    :return: Tuple `(p0c, energy, beta, p_norm, pz)`.
+    """
+    p0c = (energy0.square() - mc2.square()).sqrt()
+    energy = energy0.unsqueeze(-1) + delta * p0c.unsqueeze(-1)
+    pc = (energy.square() - mc2.square()).sqrt()
+    beta = pc / energy
+    p_norm = pc / p0c.unsqueeze(-1)
+    pz = p_norm - 1.0
+    return p0c, energy, beta, p_norm, pz
+
+
 def track_drift(
     length: torch.Tensor,
     x: torch.Tensor,
@@ -192,14 +214,7 @@ def track_drift(
     :return: Updated coordinates (x, y, tau) [m].
     """
     length = length.unsqueeze(-1)
-    energy0 = energy0.unsqueeze(-1)
-    p0c = (energy0.square() - mc2.square()).sqrt()
-
-    energy = energy0 + delta * p0c
-    pc = (energy.square() - mc2.square()).sqrt()
-    beta = pc / energy
-    p_norm = pc / p0c
-    pz = p_norm - 1.0
+    _, energy, beta, p_norm, pz = longitudinal_kinematics(delta, energy0, mc2)
 
     px_dir = px / p_norm
     py_dir = py / p_norm
