@@ -185,6 +185,7 @@ def longitudinal_kinematics(
     beta = pc / energy
     p_norm = pc / p0c.unsqueeze(-1)
     pz = p_norm - 1.0
+
     return p0c, energy, beta, p_norm, pz
 
 
