@@ -157,7 +157,7 @@ def sqrt1pm1(x: torch.Tensor) -> torch.Tensor:
     """
     Computes `sqrt(1 + x) - 1`.
 
-    Uses the rationalized form `x / (sqrt(1 + x) + 1)` to prevent catastrophic
+    Uses the rationalised form `x / (sqrt(1 + x) + 1)` to prevent catastrophic
     cancellation when `|x| << 1`.
 
     :param x: Input tensor.
