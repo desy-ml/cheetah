@@ -1706,11 +1706,6 @@ class ParticleBeam(Beam):
         """Total charge of the beam in C, taking into account particle losses."""
         return (self.particle_charges * self.survival_probabilities).sum(dim=-1)
 
-    @total_charge.setter
-    def total_charge(self, value: torch.Tensor) -> None:
-        """Prevent setting total_charge directly since it is dynamically computed."""
-        raise AttributeError("Cannot set total_charge of ParticleBeam directly.")
-
     @property
     def num_particles(self) -> int:
         """
