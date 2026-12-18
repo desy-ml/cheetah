@@ -1547,11 +1547,11 @@ class ParticleBeam(Beam):
                 (
                     float(
                         full_tensor[i, :].min()
-                        - (full_tensor[i, :].max() - full_tensor[i, :].min()) / 10
+                        - (full_tensor[i, :].max() - full_tensor[i, :].min()) / 10.0
                     ),
                     float(
                         full_tensor[i, :].max()
-                        + (full_tensor[i, :].max() - full_tensor[i, :].min()) / 10
+                        + (full_tensor[i, :].max() - full_tensor[i, :].min()) / 10.0
                     ),
                 )
                 for i in range(full_tensor.shape[-2])
@@ -1569,7 +1569,7 @@ class ParticleBeam(Beam):
                         full_tensor[spacial_idxs, :].max()
                         - full_tensor[spacial_idxs, :].min()
                     )
-                    / 10
+                    / 10.0
                 ),
                 float(
                     full_tensor[spacial_idxs, :].max()
@@ -1577,7 +1577,7 @@ class ParticleBeam(Beam):
                         full_tensor[spacial_idxs, :].max()
                         - full_tensor[spacial_idxs, :].min()
                     )
-                    / 10
+                    / 10.0
                 ),
             )
             unitless_idxs = [
@@ -1592,7 +1592,7 @@ class ParticleBeam(Beam):
                         full_tensor[unitless_idxs, :].max()
                         - full_tensor[unitless_idxs, :].min()
                     )
-                    / 10
+                    / 10.0
                 ),
                 float(
                     full_tensor[unitless_idxs, :].max()
@@ -1600,7 +1600,7 @@ class ParticleBeam(Beam):
                         full_tensor[unitless_idxs, :].max()
                         - full_tensor[unitless_idxs, :].min()
                     )
-                    / 10
+                    / 10.0
                 ),
             )
             bin_range_dict = {
