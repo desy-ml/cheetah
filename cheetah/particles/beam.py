@@ -319,7 +319,7 @@ class Beam(ABC, nn.Module):
     @property
     def p0c(self) -> torch.Tensor:
         """Reference momentum * speed of light in eV."""
-        return self.relativistic_beta * self.relativistic_gamma * self.species.mass_eV
+        return (self.energy.square() - self.species.mass_eV.square()).sqrt()
 
     @property
     @abstractmethod

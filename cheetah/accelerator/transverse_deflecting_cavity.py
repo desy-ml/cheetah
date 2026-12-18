@@ -186,7 +186,7 @@ class TransverseDeflectingCavity(Element):
         x, px, y, py, tau, delta = incoming.particles[..., :6].unbind(dim=-1)
         mc2 = incoming.species.mass_eV
 
-        p0c = (incoming.energy.square() - mc2.square()).sqrt()
+        p0c = incoming.p0c
 
         x_offset, y_offset = self.misalignment.unbind(dim=-1)
 
