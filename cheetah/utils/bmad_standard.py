@@ -69,7 +69,9 @@ def element_to_lab_coordinates(
 
 def low_energy_z_correction(
     pz: torch.Tensor,
+    energy0: torch.Tensor,
     p0c: torch.Tensor,
+    beta: torch.Tensor,
     mc2: torch.Tensor,
     ds: torch.Tensor,
 ) -> torch.Tensor:
@@ -80,20 +82,18 @@ def low_energy_z_correction(
     loss of precision from catastrophic cancellation when computing `beta - beta0`.
 
     :param pz: Relative longitudinal momentum deviation delta = (p - p0) / p0.
+    :param energy0: Reference particle energy [eV].
     :param p0c: Reference particle momentum times speed of light [eV].
+    :param beta: Relativistic beta for each particle.
     :param mc2: Particle rest mass energy [eV].
     :param ds: Step length along the reference trajectory [m].
     :return: Longitudinal position change dz [m].
     """
+    energy0 = energy0.unsqueeze(-1)
     p0c = p0c.unsqueeze(-1)
-    energy0 = (p0c.square() + mc2.square()).sqrt()
     beta0 = p0c / energy0
     beta0_squared = beta0.square()
     inverse_gamma0_squared = (mc2 / energy0).square()
-
-    # Relativistic beta for each particle
-    pc = (1.0 + pz) * p0c
-    beta = pc / (pc.square() + mc2.square()).sqrt()
 
     # Threshold criterion for Taylor expansion regime
     criterion = mc2 * (beta0 * pz).square()

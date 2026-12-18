@@ -196,7 +196,9 @@ class Quadrupole(Element):
         ty, dzy = bmad_standard.quadrupole_coefficients(
             effective_k1, self.length, p_norm
         )
-        dz_low = bmad_standard.low_energy_z_correction(pz, p0c, mc2, self.length)
+        dz_low = bmad_standard.low_energy_z_correction(
+            pz, incoming.energy, p0c, beta, mc2, self.length
+        )
 
         dz_geometric = (
             dzx[0] * x.square()
