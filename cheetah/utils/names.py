@@ -4,11 +4,11 @@ import os
 class UniqueNameGenerator:
     """Generates a unique name given a prefix."""
 
-    def __init__(self, prefix: str):
+    def __init__(self, prefix: str) -> None:
         self._prefix = prefix
         self._counter = 0
 
-    def __call__(self):
+    def __call__(self) -> str:
         name = f"{self._prefix}_{self._counter}"
         self._counter += 1
         return name

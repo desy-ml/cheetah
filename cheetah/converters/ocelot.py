@@ -1,13 +1,17 @@
 import warnings
+from typing import TYPE_CHECKING, Literal
 
 import torch
 
 import cheetah
 from cheetah.utils import DefaultParameterWarning, UnknownElementWarning
 
+if TYPE_CHECKING:
+    import ocelot
+
 
 def convert_element(
-    element,
+    element: "ocelot.Element",
     sanitize_name: bool | None = None,
     device: torch.device | None = None,
     dtype: torch.dtype | None = None,
@@ -203,7 +207,10 @@ def convert_element(
             **factory_kwargs,
         )
     elif isinstance(element, ocelot.Aperture):
-        shape_translation = {"rect": "rectangular", "elip": "elliptical"}
+        shape_translation: dict[str, Literal["rectangular", "elliptical"]] = {
+            "rect": "rectangular",
+            "elip": "elliptical",
+        }
         return cheetah.Aperture(
             x_max=torch.tensor(element.xmax, **factory_kwargs),
             y_max=torch.tensor(element.ymax, **factory_kwargs),

@@ -1,3 +1,5 @@
+from typing import Self
+
 import torch
 from scipy.constants import physical_constants
 from torch import nn
@@ -34,6 +36,9 @@ class Species(nn.Module):
         "antiproton": {"num_elementary_charges": -1, "mass_eV": proton_mass_eV},
         "deuteron": {"num_elementary_charges": 1, "mass_eV": deuteron_mass_eV},
     }
+
+    num_elementary_charges: torch.Tensor
+    mass_eV: torch.Tensor
 
     def __init__(
         self,
@@ -84,11 +89,17 @@ class Species(nn.Module):
             ), "Only one of mass_eV and mass_kg should be provided."
 
             self.name = name
+            if num_elementary_charges is None:
+                assert charge_coulomb is not None
+                num_elementary_charges = charge_coulomb / elementary_charge
+            if mass_eV is None:
+                assert mass_kg is not None
+                mass_eV = mass_kg * eV_to_kg
+
             self.register_buffer_or_parameter(
-                "num_elementary_charges",
-                num_elementary_charges or charge_coulomb / elementary_charge,
+                "num_elementary_charges", num_elementary_charges
             )
-            self.register_buffer_or_parameter("mass_eV", mass_eV or mass_kg * eV_to_kg)
+            self.register_buffer_or_parameter("mass_eV", mass_eV)
 
     @property
     def mass_kg(self) -> torch.Tensor:
@@ -125,7 +136,7 @@ class Species(nn.Module):
         else:
             self.register_buffer(name, value)
 
-    def clone(self) -> "Species":
+    def clone(self) -> Self:
         """Return a copy of the species."""
         if self.name in self.__class__.known:
             # Manually passing charge and mass is not allowed for known species to avoid
