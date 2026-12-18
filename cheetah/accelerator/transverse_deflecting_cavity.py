@@ -253,6 +253,38 @@ class TransverseDeflectingCavity(Element):
         )
         return outgoing_beam
 
+    @property
+    def is_splittable(self) -> bool:
+        return True
+
+    def split(
+        self,
+        resolution: torch.Tensor | float | None = None,
+        num_splits: int | None = None,
+    ) -> list[Element]:
+        num_splits = self._compute_num_splits(resolution, num_splits)
+        slice_length = self.length / num_splits
+        slice_voltage = self.voltage / num_splits
+        slice_num_steps = max(1, self.num_steps // num_splits)
+        factory_kwargs = {"device": self.length.device, "dtype": self.length.dtype}
+        return [
+            TransverseDeflectingCavity(
+                length=slice_length,
+                voltage=slice_voltage,
+                phase=self.phase,
+                frequency=self.frequency,
+                misalignment=self.misalignment,
+                tilt=self.tilt,
+                num_steps=slice_num_steps,
+                tracking_method=self.tracking_method,
+                name=f"{self.name}_split_{i}",
+                sanitize_name=False,
+                metadata=self.metadata,
+                **factory_kwargs,
+            )
+            for i in range(num_splits)
+        ]
+
     def plot(
         self, s: float, vector_idx: tuple | None = None, ax: plt.Axes | None = None
     ) -> plt.Axes:
