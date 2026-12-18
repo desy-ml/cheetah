@@ -55,6 +55,16 @@ class Dipole(Element):
 
     supported_tracking_methods = ["linear", "second_order", "bmad_standard"]
 
+    angle: torch.Tensor
+    k1: torch.Tensor
+    _e1: torch.Tensor
+    _e2: torch.Tensor
+    fringe_integral: torch.Tensor
+    fringe_integral_exit: torch.Tensor
+    gap: torch.Tensor
+    gap_exit: torch.Tensor
+    tilt: torch.Tensor
+
     def __init__(
         self,
         length: torch.Tensor,
@@ -75,7 +85,7 @@ class Dipole(Element):
         metadata: dict | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ):
+    ) -> None:
         factory_kwargs = {"device": device, "dtype": dtype}
         super().__init__(
             name=name, sanitize_name=sanitize_name, metadata=metadata, **factory_kwargs
@@ -137,7 +147,7 @@ class Dipole(Element):
         return self._e1
 
     @dipole_e1.setter
-    def dipole_e1(self, value: torch.Tensor):
+    def dipole_e1(self, value: torch.Tensor) -> None:
         self._e1 = value
 
     @property
@@ -145,7 +155,7 @@ class Dipole(Element):
         return self._e2
 
     @dipole_e2.setter
-    def dipole_e2(self, value: torch.Tensor):
+    def dipole_e2(self, value: torch.Tensor) -> None:
         self._e2 = value
 
     @property
@@ -178,7 +188,7 @@ class Dipole(Element):
                 "Replace them with 'linear' and 'bmad_standard', respectively."
             )
 
-    def _track_bmad_standard(self, incoming: ParticleBeam) -> ParticleBeam:
+    def _track_bmad_standard(self, incoming: Beam) -> ParticleBeam:
         """
         Track particles through the dipole element using the Bmad-Standard tracking
         method.
@@ -319,7 +329,7 @@ class Dipole(Element):
         px: torch.Tensor,
         y: torch.Tensor,
         py: torch.Tensor,
-    ) -> list[torch.Tensor]:
+    ) -> tuple[torch.Tensor, torch.Tensor]:
         """
         Tracks linear fringe.
 
@@ -443,7 +453,10 @@ class Dipole(Element):
         return tm
 
     def plot(
-        self, s: float, vector_idx: tuple | None = None, ax: plt.Axes | None = None
+        self,
+        s: torch.Tensor,
+        vector_idx: tuple | None = None,
+        ax: plt.Axes | None = None,
     ) -> plt.Axes:
         ax = ax or plt.subplot(111)
 
@@ -451,13 +464,20 @@ class Dipole(Element):
         plot_length = self.length[vector_idx] if self.length.dim() > 0 else self.length
         plot_angle = self.angle[vector_idx] if self.angle.dim() > 0 else self.angle
 
-        alpha = 1 if self.is_active else 0.2
-        height = 0.8 * (plot_angle.sign() if self.is_active else 1)
+        alpha = 1.0 if self.is_active else 0.2
+        height = 0.8 * float(plot_angle.sign() if self.is_active else 1.0)
 
         patch = Rectangle(
-            (plot_s, 0), plot_length, height, color="tab:green", alpha=alpha, zorder=2
+            (plot_s.item(), 0.0),
+            float(plot_length),
+            height,
+            color="tab:green",
+            alpha=alpha,
+            zorder=2,
         )
         ax.add_patch(patch)
+
+        return ax
 
     def to_mesh(
         self,
@@ -478,7 +498,8 @@ class Dipole(Element):
         mesh_rotation = trimesh.transformations.rotation_matrix(
             -self.angle.item() / 2.0, [0, 1, 0], [0, 0, 0]
         )
-        mesh.apply_transform(mesh_rotation)
+        if mesh is not None:
+            mesh.apply_transform(mesh_rotation)
 
         # Rotate the output transform by the full bending angle
         output_transform = (

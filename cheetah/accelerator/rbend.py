@@ -66,7 +66,7 @@ class RBend(Dipole):
         metadata: dict | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ):
+    ) -> None:
         factory_kwargs = {"device": device, "dtype": dtype}
 
         # Set default values needed for conversion from RBend to Dipole
@@ -99,23 +99,23 @@ class RBend(Dipole):
         )
 
     @property
-    def rbend_e1(self):
+    def rbend_e1(self) -> torch.Tensor:
         return self.dipole_e1 - self.angle / 2
 
     @rbend_e1.setter
-    def rbend_e1(self, value):
+    def rbend_e1(self, value: torch.Tensor) -> None:
         self.dipole_e1 = value + self.angle / 2
 
     @property
-    def rbend_e2(self):
+    def rbend_e2(self) -> torch.Tensor:
         return self.dipole_e2 - self.angle / 2
 
     @rbend_e2.setter
-    def rbend_e2(self, value):
+    def rbend_e2(self, value: torch.Tensor) -> None:
         self.dipole_e2 = value + self.angle / 2
 
     @property
-    def defining_features(self):
+    def defining_features(self) -> list[str]:
         dipole_features = super().defining_features
         dipole_features.remove("dipole_e1")
         dipole_features.remove("dipole_e2")

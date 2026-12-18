@@ -1,4 +1,4 @@
-def squash_index_for_unavailable_dims(index: tuple, shape: tuple) -> tuple:
+def squash_index_for_unavailable_dims(index: tuple | None, shape: tuple) -> tuple:
     """
     Helper function to create an index that works on only partially broadcasted tensors.
 
@@ -19,11 +19,14 @@ def squash_index_for_unavailable_dims(index: tuple, shape: tuple) -> tuple:
     (a) with shape `(3,)`, this function would remove the first dimension of the index,
     resulting in `(2,)`.
 
-    :param index: The index to squash.
+    :param index: The index to squash. If `None`, an empty tuple is returned.
     :param shape: The shape of the result that was only affected by part of the
         vectorisations.
     :return: The squashed index that is valid for indexing into a tensor of `shape`.
     """
+    if index is None:
+        return ()
+
     length_squashed = index[-len(shape) :]
     unavailable_dims_squashed = tuple(
         0 if s == 1 else i for i, s in zip(length_squashed, shape)

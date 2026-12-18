@@ -119,16 +119,19 @@ def quadrupole_coefficients(
     k1: torch.Tensor,
     length: torch.Tensor,
     p_norm: torch.Tensor,
-) -> tuple[list[list[torch.Tensor]], list[torch.Tensor]]:
+) -> tuple[
+    tuple[tuple[torch.Tensor, torch.Tensor], tuple[torch.Tensor, torch.Tensor]],
+    tuple[torch.Tensor, torch.Tensor, torch.Tensor],
+]:
     """
     Returns 2x2 transfer matrix elements and geometric path length coefficients.
 
     :param k1: Chromatic quadrupole strength [1/m^2] (k1 > 0 ==> defocusing).
     :param length: Quadrupole segment length [m].
-    :param p_norm: Normalized momentum P/P0.
+    :param p_norm: Normalised momentum P/P0.
     :return: Tuple of transfer matrix and path length coefficients:
-        [[a11, a12], [a21, a22]]: 2x2 transfer matrix.
-        [c1, c2, c3]: Coefficients such that dz = c1 * u^2 + c2 * u * pu + c3 * pu^2.
+        ((a11, a12), (a21, a22)): 2x2 transfer matrix.
+        (c1, c2, c3): Coefficients such that dz = c1 * u^2 + c2 * u * pu + c3 * pu^2.
     """
     length = length.unsqueeze(-1)
 
@@ -147,7 +150,7 @@ def quadrupole_coefficients(
     c2 = -k1 * s.square() / (2.0 * p_norm)
     c3 = -(length + cs) / (4.0 * p_norm.square())
 
-    return [[a11, a12], [a21, a22]], [c1, c2, c3]
+    return ((a11, a12), (a21, a22)), (c1, c2, c3)
 
 
 def sqrt1pm1(x: torch.Tensor) -> torch.Tensor:
@@ -172,7 +175,7 @@ def track_drift(
     tau: torch.Tensor,
     delta: torch.Tensor,
     energy0: torch.Tensor,
-    mc2: float | torch.Tensor,
+    mc2: torch.Tensor,
 ) -> tuple[torch.Tensor, torch.Tensor, torch.Tensor]:
     """
     Exact drift tracking in Cheetah canonical coordinates.

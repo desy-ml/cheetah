@@ -60,6 +60,12 @@ class Screen(Element):
     :param dtype: Data type of the element's tensors.
     """
 
+    pixel_size: torch.Tensor
+    misalignment: torch.Tensor
+    kde_bandwidth: torch.Tensor
+    cached_reading: torch.Tensor | None
+    _read_beam: Beam | None
+
     def __init__(
         self,
         resolution: tuple[int, int] | list[int] = (1024, 1024),
@@ -237,6 +243,7 @@ class Screen(Element):
                     s=incoming.s,
                     species=incoming.species.clone(),
                 )
+            raise TypeError(f"Unsupported beam type: {type(incoming)}")
         else:
             return incoming.clone()
 
@@ -284,8 +291,20 @@ class Screen(Element):
             top = self.extent[1, 1]
             vstep = self.pixel_size[1] * self.binning
             x, y = torch.meshgrid(
-                torch.arange(left, right, hstep),
-                torch.arange(bottom, top, vstep),
+                torch.arange(
+                    float(left),
+                    float(right),
+                    float(hstep),
+                    device=self.misalignment.device,
+                    dtype=self.misalignment.dtype,
+                ),
+                torch.arange(
+                    float(bottom),
+                    float(top),
+                    float(vstep),
+                    device=self.misalignment.device,
+                    dtype=self.misalignment.dtype,
+                ),
                 indexing="ij",
             )
             pos = torch.dstack((x, y))
@@ -330,19 +349,21 @@ class Screen(Element):
                     extent=self.extent,
                     charges=broadcasted_weights,
                 ).mT
+            else:
+                raise ValueError(f"Invalid method {self.method}")
         else:
             raise TypeError(f"Read beam is of invalid type {type(read_beam)}")
 
         self.cached_reading = image
         return image
 
-    def get_read_beam(self) -> Beam:
+    def get_read_beam(self) -> Beam | None:
         # Using these get and set methods instead of Python's property decorator to
         # prevent `nn.Module` from intercepting the read beam, which is itself an
         # `nn.Module`, and registering it as a submodule of the screen.
         return self._read_beam
 
-    def set_read_beam(self, value: Beam) -> None:
+    def set_read_beam(self, value: Beam | None) -> None:
         # Using these get and set methods instead of Python's property decorator to
         # prevent `nn.Module` from intercepting the read beam, which is itself an
         # `nn.Module`, and registering it as a submodule of the screen.
@@ -350,18 +371,28 @@ class Screen(Element):
         self.cached_reading = None
 
     def plot(
-        self, s: float, vector_idx: tuple | None = None, ax: plt.Axes | None = None
+        self,
+        s: torch.Tensor,
+        vector_idx: tuple | None = None,
+        ax: plt.Axes | None = None,
     ) -> plt.Axes:
         ax = ax or plt.subplot(111)
 
         plot_s = s[vector_idx] if s.dim() > 0 else s
 
-        alpha = 1 if self.is_active else 0.2
+        alpha = 1.0 if self.is_active else 0.2
 
         patch = Rectangle(
-            (plot_s, -0.6), 0, 0.6 * 2, color="tab:green", alpha=alpha, zorder=2
+            (plot_s.item(), -0.6),
+            0.0,
+            0.6 * 2.0,
+            color="tab:green",
+            alpha=alpha,
+            zorder=2,
         )
         ax.add_patch(patch)
+
+        return ax
 
     @property
     def defining_features(self) -> list[str]:

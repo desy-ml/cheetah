@@ -1,10 +1,11 @@
 from copy import deepcopy
 from functools import reduce
 from pathlib import Path
-from typing import Any, Iterator, Literal
+from typing import TYPE_CHECKING, Any, Iterator, Literal, Self
 
 import matplotlib
 import matplotlib.pyplot as plt
+import numpy as np
 import torch
 from torch import nn
 
@@ -20,6 +21,9 @@ from cheetah.utils import (
     merge_element_names,
     squash_index_for_unavailable_dims,
 )
+
+if TYPE_CHECKING:
+    import ocelot
 
 generate_unique_name = UniqueNameGenerator(prefix="unnamed_element")
 
@@ -42,9 +46,11 @@ class Segment(Element):
     :param dtype: Data type of the element's tensors.
     """
 
+    elements: nn.ModuleList
+
     def __init__(
         self,
-        elements: list[Element],
+        elements: list[Element] | nn.ModuleList,
         name: str | None = None,
         sanitize_name: bool | None = None,
         metadata: dict | None = None,
@@ -97,7 +103,7 @@ class Segment(Element):
         end: str | None = None,
         include_start: bool = True,
         include_end: bool = True,
-    ) -> "Segment":
+    ) -> Self:
         """
         Extract a subcell from this segment.
 
@@ -140,7 +146,7 @@ class Segment(Element):
 
         return self.__class__(subcell, metadata=deepcopy(self.metadata))
 
-    def flattened(self) -> "Segment":
+    def flattened(self) -> Self:
         """
         Return a flattened version of the segment, i.e. one where all subsegments are
         resolved and their elements entered into a top-level segment.
@@ -161,7 +167,7 @@ class Segment(Element):
             metadata=deepcopy(self.metadata),
         )
 
-    def reversed(self) -> "Segment":
+    def reversed(self) -> Self:
         """
         Return a reversed version of the segment, i.e. one where the order of the
         elements is reversed.
@@ -184,7 +190,7 @@ class Segment(Element):
 
     def transfer_maps_merged(
         self, incoming_beam: Beam, except_for: list[str] | None = None
-    ) -> "Segment":
+    ) -> Self:
         """
         Return a segment where the transfer maps of skipable elements are merged into
         elements of type `CustomTransferMap`. This can be used to speed up tracking
@@ -237,9 +243,7 @@ class Segment(Element):
             metadata=deepcopy(self.metadata),
         )
 
-    def without_inactive_markers(
-        self, except_for: list[str] | None = None
-    ) -> "Segment":
+    def without_inactive_markers(self, except_for: list[str] | None = None) -> Self:
         """
         Return a segment where all inactive markers are removed. This can be used to
         speed up tracking through the segment.
@@ -268,7 +272,7 @@ class Segment(Element):
 
     def without_inactive_zero_length_elements(
         self, except_for: list[str] | None = None
-    ) -> "Segment":
+    ) -> Self:
         """
         Return a segment where all inactive zero length elements are removed. This can
         be used to speed up tracking through the segment.
@@ -296,9 +300,7 @@ class Segment(Element):
             metadata=deepcopy(self.metadata),
         )
 
-    def inactive_elements_as_drifts(
-        self, except_for: list[str] | None = None
-    ) -> "Segment":
+    def inactive_elements_as_drifts(self, except_for: list[str] | None = None) -> Self:
         """
         Return a segment where all inactive elements (that have a length) are replaced
         by drifts. This can be used to speed up tracking through the segment and is a
@@ -338,7 +340,7 @@ class Segment(Element):
 
     def with_consecutive_elements_merged(
         self, except_for: list[str] | None = None
-    ) -> "Segment":
+    ) -> Self:
         """
         Return a segment where consecutive elements of the same type that can be merged
         are combined into single elements.
@@ -350,9 +352,11 @@ class Segment(Element):
         if except_for is None:
             except_for = []
 
-        merged_elements = []
-        current = self.elements[0]
+        merged_elements: list[Element] = []
+        assert isinstance(self.elements[0], Element)
+        current: Element = self.elements[0]
         for next_element in self.elements[1:]:
+            assert isinstance(next_element, Element)
             if current.name not in except_for:
                 if type(current) is Segment:
                     current = current.with_consecutive_elements_merged(
@@ -386,7 +390,7 @@ class Segment(Element):
         sanitize_names: bool | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "Segment":
+    ) -> Self:
         """
         Load a Cheetah model from a JSON file.
 
@@ -425,13 +429,13 @@ class Segment(Element):
     @classmethod
     def from_ocelot(
         cls,
-        cell,
+        cell: "list[ocelot.Element]",
         name: str | None = None,
         sanitize_names: bool | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
         **kwargs,
-    ) -> "Segment":
+    ) -> Self:
         """
         Translate an Ocelot cell to a Cheetah `Segment`.
 
@@ -468,12 +472,12 @@ class Segment(Element):
     @classmethod
     def from_bmad(
         cls,
-        bmad_lattice_file_path: str,
+        bmad_lattice_file_path: Path | str,
         environment_variables: dict | None = None,
         sanitize_names: bool | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "Segment":
+    ) -> Self:
         """
         Read a Cheetah segment from a Bmad lattice file.
 
@@ -494,20 +498,20 @@ class Segment(Element):
         :param dtype: Data type to use for the lattice elements.
         :return: Cheetah `Segment` representing the Bmad lattice.
         """
-        bmad_lattice_file_path = Path(bmad_lattice_file_path)
+        bmad_path = Path(bmad_lattice_file_path)
         return bmad.convert_lattice(
-            bmad_lattice_file_path, environment_variables, sanitize_names, device, dtype
+            bmad_path, environment_variables, sanitize_names, device, dtype
         )
 
     @classmethod
     def from_elegant(
         cls,
-        elegant_lattice_file_path: str,
+        elegant_lattice_file_path: Path | str,
         name: str,
         sanitize_names: bool | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "Segment":
+    ) -> Self:
         """
         Read a Cheetah segment from an Elegant lattice file.
 
@@ -522,9 +526,9 @@ class Segment(Element):
         :param dtype: Data type to use for the lattice elements.
         :return: Cheetah `Segment` representing the Elegant lattice.
         """
-        elegant_lattice_file_path = Path(elegant_lattice_file_path)
+        elegant_path = Path(elegant_lattice_file_path)
         return elegant.convert_lattice(
-            elegant_lattice_file_path, name, sanitize_names, device, dtype
+            elegant_path, name, sanitize_names, device, dtype
         )
 
     @classmethod
@@ -555,13 +559,11 @@ class Segment(Element):
     def first_order_transfer_map(
         self, energy: torch.Tensor, species: Species
     ) -> torch.Tensor:
-        if self.is_skippable:
-            tm = torch.eye(7, device=energy.device, dtype=energy.dtype)
-            for element in self.elements:
-                tm = element.first_order_transfer_map(energy, species) @ tm
-            return tm
-        else:
-            return None
+        tm = torch.eye(7, device=energy.device, dtype=energy.dtype)
+        for element in self.elements:
+            tm = element.first_order_transfer_map(energy, species) @ tm
+
+        return tm
 
     def track(self, incoming: Beam) -> Beam:
         if self.is_skippable:
@@ -594,7 +596,7 @@ class Segment(Element):
 
             return incoming
 
-    def clone(self) -> "Segment":
+    def clone(self) -> Self:
         return self.__class__(
             elements=[element.clone() for element in self.elements],
             name=self.name,
@@ -609,7 +611,9 @@ class Segment(Element):
             for split_element in element.split(resolution)
         ]
 
-    def merge(self, other: "Segment") -> "Segment | None":
+    def merge(self, other: "Element") -> "Segment | None":
+        if not isinstance(other, Segment):
+            return None
         return self.__class__(
             elements=self.elements + other.elements,
             name=merge_element_names(self.name, other.name),
@@ -633,6 +637,8 @@ class Segment(Element):
             the segment is split before and/or after the named element.
         """
         index = self.element_index(element_name)
+        element_at_index = self.elements[index]
+        assert isinstance(element_at_index, Element)
         pre_cell = (
             self.__class__(self.elements[: index + 1], metadata=deepcopy(self.metadata))
             if mode == "after"
@@ -646,13 +652,13 @@ class Segment(Element):
             )
         )
         return (
-            (pre_cell, self.elements[index], post_cell)  # Two splits: before and after
+            (pre_cell, element_at_index, post_cell)  # Two splits: before and after
             if mode == "both"
             else (pre_cell, post_cell)  # One split: before or after
         )
 
     def beam_along_segment_generator(
-        self, incoming: Beam, resolution: float | None = None
+        self, incoming: Beam, resolution: torch.Tensor | None = None
     ) -> Iterator[Beam]:
         """
         Generator for beam objects along the segment either at the end of each element
@@ -682,7 +688,7 @@ class Segment(Element):
         self,
         attr_names: tuple[str, ...] | str,
         incoming: Beam,
-        resolution: float | None = None,
+        resolution: torch.Tensor | None = None,
     ) -> tuple[torch.Tensor, ...] | torch.Tensor:
         """
         Get metrics along the segment either at the end of each element or at a given
@@ -747,7 +753,10 @@ class Segment(Element):
                 )
 
     def plot(
-        self, s: float, vector_idx: tuple | None = None, ax: plt.Axes | None = None
+        self,
+        s: torch.Tensor,
+        vector_idx: tuple | None = None,
+        ax: plt.Axes | None = None,
     ) -> plt.Axes:
         ax = ax or plt.subplot(111)
 
@@ -776,7 +785,7 @@ class Segment(Element):
             else s_positions
         ).detach()
 
-        ax.plot([0, plot_ss[-1]], [0, 0], "--", color="black")
+        ax.plot([0.0, plot_ss[-1].item()], [0.0, 0.0], "--", color="black")
 
         for element, s in zip(self.elements, plot_ss[:-1]):
             element.plot(s, vector_idx, ax)
@@ -790,7 +799,7 @@ class Segment(Element):
     def plot_mean_and_std(
         self,
         incoming: Beam,
-        resolution: float | None = None,
+        resolution: torch.Tensor | None = None,
         vector_idx: tuple | None = None,
         axx: plt.Axes | None = None,
         axy: plt.Axes | None = None,
@@ -856,7 +865,7 @@ class Segment(Element):
     def plot_overview(
         self,
         incoming: Beam,
-        resolution: float | None = None,
+        resolution: torch.Tensor | None = None,
         vector_idx: tuple | None = None,
         fig: matplotlib.figure.Figure | None = None,
     ) -> matplotlib.figure.Figure:
@@ -878,6 +887,7 @@ class Segment(Element):
             fig = plt.figure()
         gs = fig.add_gridspec(3, hspace=0, height_ratios=[2, 2, 1])
         axs = gs.subplots(sharex=True)
+        assert isinstance(axs, np.ndarray)
 
         axs[0].set_title("Beam Position and Size")
         self.plot_mean_and_std(
@@ -888,7 +898,7 @@ class Segment(Element):
             vector_idx=vector_idx,
         )
 
-        _ = self.plot(ax=axs[2], s=0.0, vector_idx=vector_idx)
+        _ = self.plot(ax=axs[2], s=torch.tensor(0.0), vector_idx=vector_idx)
 
         return fig
 
@@ -896,7 +906,7 @@ class Segment(Element):
         self,
         incoming: Beam,
         attr_names: tuple[str, ...] | str,
-        resolution: float | None = None,
+        resolution: torch.Tensor | None = None,
         vector_idx: tuple | None = None,
         ax: plt.Axes | None = None,
     ) -> plt.Axes:
@@ -943,7 +953,7 @@ class Segment(Element):
         self,
         incoming: Beam,
         attr_names: tuple[str, ...] | str,
-        resolution: float | None = None,
+        resolution: torch.Tensor | None = None,
         vector_idx: tuple | None = None,
         fig: matplotlib.figure.Figure | None = None,
     ) -> matplotlib.figure.Figure:
@@ -969,6 +979,7 @@ class Segment(Element):
             fig = plt.figure(figsize=(8, 4))
         gs = fig.add_gridspec(2, hspace=0, height_ratios=[3, 1])
         axs = gs.subplots(sharex=True)
+        assert isinstance(axs, np.ndarray)
 
         self.plot_beam_attrs(
             incoming=incoming,
@@ -977,7 +988,7 @@ class Segment(Element):
             vector_idx=vector_idx,
             ax=axs[0],
         )
-        self.plot(s=0.0, ax=axs[1], vector_idx=vector_idx)
+        self.plot(s=torch.tensor(0.0), ax=axs[1], vector_idx=vector_idx)
 
         return fig
 
@@ -1043,9 +1054,10 @@ class Segment(Element):
             fig = plt.figure(figsize=(8, 4))
         gs = fig.add_gridspec(2, hspace=0, height_ratios=[3, 1])
         axs = gs.subplots(sharex=True)
+        assert isinstance(axs, np.ndarray)
 
         self.plot_twiss(incoming, vector_idx=vector_idx, ax=axs[0])
-        self.plot(s=0.0, vector_idx=vector_idx, ax=axs[1])
+        self.plot(s=torch.tensor(0.0), vector_idx=vector_idx, ax=axs[1])
 
         return fig
 

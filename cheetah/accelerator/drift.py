@@ -101,7 +101,7 @@ class Drift(Element):
                 "Replace them with 'linear' and 'bmad_standard', respectively."
             )
 
-    def _track_bmad_standard(self, incoming: ParticleBeam) -> ParticleBeam:
+    def _track_bmad_standard(self, incoming: Beam) -> ParticleBeam:
         """
         Track particles through the drift element using the Bmad-Standard tracking
         method.
@@ -162,7 +162,9 @@ class Drift(Element):
             for i in range(num_splits)
         ]
 
-    def merge(self, other: "Drift") -> "Drift | None":
+    def merge(self, other: Element) -> "Drift | None":
+        if not isinstance(other, Drift):
+            return None
         if not (self.tracking_method == other.tracking_method):
             return None
 
@@ -177,7 +179,10 @@ class Drift(Element):
         )
 
     def plot(
-        self, s: float, vector_idx: tuple | None = None, ax: plt.Axes | None = None
+        self,
+        s: torch.Tensor,
+        vector_idx: tuple | None = None,
+        ax: plt.Axes | None = None,
     ) -> plt.Axes:
         ax = ax or plt.subplot(111)
         # This does nothing on purpose, because drift sections are visualised as gaps.

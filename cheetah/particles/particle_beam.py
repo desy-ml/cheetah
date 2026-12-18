@@ -1,10 +1,12 @@
 import itertools
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Any, Literal, Self
 
 import numpy as np
 import torch
 from matplotlib import pyplot as plt
+from mpl_toolkits.mplot3d import Axes3D
 from scipy import constants
 from scipy.ndimage import gaussian_filter
 from torch.distributions import MultivariateNormal
@@ -19,6 +21,12 @@ from cheetah.utils import (
     unbiased_weighted_covariance_matrix,
     unbiased_weighted_std,
 )
+
+if TYPE_CHECKING:
+    import beamphysics as openpmd
+    import ocelot
+
+    from cheetah.particles.parameter_beam import ParameterBeam
 
 
 class ParticleBeam(Beam):
@@ -57,6 +65,9 @@ class ParticleBeam(Beam):
         "p": 1,
     }
 
+    particles: torch.Tensor
+    particle_charges: torch.Tensor
+
     def __init__(
         self,
         particles: torch.Tensor,
@@ -86,11 +97,8 @@ class ParticleBeam(Beam):
             (
                 particle_charges
                 if particle_charges is not None
-                else torch.full(
-                    (particles.shape[-2],),
-                    self.species.charge_coulomb,
-                    **factory_kwargs,
-                )
+                else torch.ones(particles.shape[-2], **factory_kwargs)
+                * self.species.charge_coulomb
             ),
         )
         self.register_buffer(
@@ -108,7 +116,6 @@ class ParticleBeam(Beam):
     @classmethod
     def from_parameters(
         cls,
-        num_particles: int = 100_000,
         mu_x: torch.Tensor | None = None,
         mu_px: torch.Tensor | None = None,
         mu_y: torch.Tensor | None = None,
@@ -142,11 +149,11 @@ class ParticleBeam(Beam):
         species: Species | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "ParticleBeam":
+        num_particles: int = 100_000,
+    ) -> Self:
         """
         Generate Cheetah Beam of random particles.
 
-        :param num_particles: Number of particles to generate.
         :param mu_x: Center of the particle distribution on x in meters.
         :param mu_px: Center of the particle distribution on px, dimensionless.
         :param mu_y: Center of the particle distribution on y in meters.
@@ -185,6 +192,7 @@ class ParticleBeam(Beam):
         :param species: Particle species of the beam. Defaults to electron.
         :param device: Device that the beam creates its tensors on.
         :param dtype: Data type of the tensors created by the beam.
+        :param num_particles: Number of particles to generate.
         :return: ParticleBeam with random particles.
         """
         factory_kwargs = {"device": device, "dtype": dtype}
@@ -366,7 +374,7 @@ class ParticleBeam(Beam):
         species: Species | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "ParticleBeam":
+    ) -> Self:
         """
         Generate Cheetah Beam of random particles from a multivariate normal
         distribution.
@@ -433,27 +441,27 @@ class ParticleBeam(Beam):
     @classmethod
     def from_twiss(
         cls,
-        num_particles: int = 100_000,
         beta_x: torch.Tensor | None = None,
         alpha_x: torch.Tensor | None = None,
         emittance_x: torch.Tensor | None = None,
         beta_y: torch.Tensor | None = None,
         alpha_y: torch.Tensor | None = None,
         emittance_y: torch.Tensor | None = None,
+        sigma_tau: torch.Tensor | None = None,
+        sigma_p: torch.Tensor | None = None,
+        cov_taup: torch.Tensor | None = None,
         dispersion_x: torch.Tensor | None = None,
         dispersion_px: torch.Tensor | None = None,
         dispersion_y: torch.Tensor | None = None,
         dispersion_py: torch.Tensor | None = None,
         energy: torch.Tensor | None = None,
-        sigma_tau: torch.Tensor | None = None,
-        sigma_p: torch.Tensor | None = None,
-        cov_taup: torch.Tensor | None = None,
         total_charge: torch.Tensor | None = None,
         s: torch.Tensor | None = None,
         species: Species | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "ParticleBeam":
+        num_particles: int = 100_000,
+    ) -> Self:
         factory_kwargs = {"device": device, "dtype": dtype}
 
         # Set default values without function call in function signature
@@ -575,7 +583,7 @@ class ParticleBeam(Beam):
         species: Species | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ):
+    ) -> Self:
         """
         Generate a particle beam with spatially uniformly distributed particles inside
         an ellipsoid, i.e. a waterbag distribution.
@@ -686,7 +694,7 @@ class ParticleBeam(Beam):
         species: Species | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "ParticleBeam":
+    ) -> Self:
         """
         Generate Cheetah Beam of *n* linspaced particles.
 
@@ -803,8 +811,11 @@ class ParticleBeam(Beam):
 
     @classmethod
     def from_ocelot(
-        cls, parray, device: torch.device = None, dtype: torch.dtype = None
-    ) -> "ParticleBeam":
+        cls,
+        parray: "ocelot.ParticleArray",
+        device: torch.device | None = None,
+        dtype: torch.dtype | None = None,
+    ) -> Self:
         """Convert an Ocelot ParticleArray `parray` to a Cheetah Beam."""
         factory_kwargs = {
             "device": device or torch.get_default_device(),
@@ -833,8 +844,11 @@ class ParticleBeam(Beam):
 
     @classmethod
     def from_astra(
-        cls, path: str, device: torch.device = None, dtype: torch.dtype = None
-    ) -> "ParticleBeam":
+        cls,
+        path: str,
+        device: torch.device | None = None,
+        dtype: torch.dtype | None = None,
+    ) -> Self:
         """Load an Astra particle distribution as a Cheetah Beam."""
         from cheetah.converters.astra import from_astrabeam
 
@@ -868,9 +882,9 @@ class ParticleBeam(Beam):
     def from_elegant(
         cls,
         file_path: Path | str,
-        device: torch.device = None,
-        dtype: torch.dtype = None,
-    ) -> "ParticleBeam":
+        device: torch.device | None = None,
+        dtype: torch.dtype | None = None,
+    ) -> Self:
         """
         Load an Elegant particle distribution as a Cheetah `ParticleBeam`.
 
@@ -908,7 +922,7 @@ class ParticleBeam(Beam):
         energy: torch.Tensor,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "ParticleBeam":
+    ) -> Self:
         """Load an openPMD particle group HDF5 file as a Cheetah `ParticleBeam`."""
         try:
             import beamphysics as openpmd
@@ -930,7 +944,7 @@ class ParticleBeam(Beam):
         energy: torch.Tensor,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> "ParticleBeam":
+    ) -> Self:
         """
         Create a Cheetah `ParticleBeam` from an openPMD `ParticleGroup` object.
 
@@ -1048,7 +1062,7 @@ class ParticleBeam(Beam):
         energy: torch.Tensor | None = None,
         total_charge: torch.Tensor | None = None,
         species: Species | None = None,
-    ) -> "ParticleBeam":
+    ) -> Self:
         """
         Create version of this beam that is transformed to new beam parameters.
 
@@ -1177,7 +1191,7 @@ class ParticleBeam(Beam):
             dtype=self.particles.dtype,
         )
 
-    def linspaced(self, num_particles: int) -> "ParticleBeam":
+    def linspaced(self, num_particles: int) -> Self:
         """
         Create a new beam with the same parameters as this beam, but with
         `num_particles` particles evenly distributed in the beam.
@@ -1201,8 +1215,6 @@ class ParticleBeam(Beam):
             sigma_p=self.sigma_p,
             energy=self.energy,
             total_charge=self.total_charge,
-            particle_charges=self.particle_charges,
-            survival_probabilities=self.survival_probabilities,
             s=self.s,
             species=self.species,
             device=self.particles.device,
@@ -1214,7 +1226,7 @@ class ParticleBeam(Beam):
         num_particles: int,
         adjust_particle_charges: bool = True,
         random_state: torch.Generator | None = None,
-    ) -> "ParticleBeam":
+    ) -> Self:
         """
         Create a new beam with the same parameters as this beam, but with
         `num_particles` particles randomly sampled from the original beam.
@@ -1270,7 +1282,7 @@ class ParticleBeam(Beam):
         species: Species | None = None,
         device: torch.device | None = None,
         dtype: torch.dtype | None = None,
-    ) -> torch.Tensor:
+    ) -> Self:
         """
         Create a beam from a tensor of position and momentum coordinates in SI units.
         This tensor should have shape (..., num_particles, 7), where the last dimension
@@ -1349,9 +1361,9 @@ class ParticleBeam(Beam):
         self,
         dimension: Literal["x", "px", "y", "py", "tau", "p"],
         bins: int = 100,
-        bin_range: tuple[float] | None = None,
+        bin_range: tuple[float, float] | None = None,
         smoothing: float = 0.0,
-        plot_kws: dict | None = None,
+        plot_kws: dict[str, Any] | None = None,
         ax: plt.Axes | None = None,
     ) -> plt.Axes:
         """
@@ -1387,10 +1399,7 @@ class ParticleBeam(Beam):
 
         # Handle units
         if dimension in ("x", "y", "tau"):
-            base_unit = "m"
-
-        if dimension in ("x", "y", "tau"):
-            format_axis_with_prefixed_unit(ax.xaxis, base_unit, centers)
+            format_axis_with_prefixed_unit(ax.xaxis, "m", centers)
 
         return ax
 
@@ -1400,11 +1409,11 @@ class ParticleBeam(Beam):
         y_dimension: Literal["x", "px", "y", "py", "tau", "p"],
         style: Literal["histogram", "contour"] = "histogram",
         bins: int = 100,
-        bin_ranges: tuple[tuple[float]] | None = None,
+        bin_ranges: tuple[tuple[float, float], tuple[float, float]] | None = None,
         histogram_smoothing: float = 0.0,
         contour_smoothing: float = 3.0,
-        pcolormesh_kws: dict | None = None,
-        contour_kws: dict | None = None,
+        pcolormesh_kws: dict[str, Any] | None = None,
+        contour_kws: dict[str, Any] | None = None,
         ax: plt.Axes | None = None,
     ) -> plt.Axes:
         """
@@ -1464,27 +1473,33 @@ class ParticleBeam(Beam):
 
         # Handle units
         if x_dimension in ("x", "y", "tau"):
-            x_base_unit = "m"
+            format_axis_with_prefixed_unit(ax.xaxis, "m", x_centers)
 
         if y_dimension in ("x", "y", "tau"):
-            y_base_unit = "m"
-
-        if x_dimension in ("x", "y", "tau"):
-            format_axis_with_prefixed_unit(ax.xaxis, x_base_unit, x_centers)
-
-        if y_dimension in ("x", "y", "tau"):
-            format_axis_with_prefixed_unit(ax.yaxis, y_base_unit, y_centers)
+            format_axis_with_prefixed_unit(ax.yaxis, "m", y_centers)
 
         return ax
 
     def plot_distribution(
         self,
-        dimensions: tuple[str, ...] = ("x", "px", "y", "py", "tau", "p"),
+        dimensions: tuple[Literal["x", "px", "y", "py", "tau", "p"], ...] = (
+            "x",
+            "px",
+            "y",
+            "py",
+            "tau",
+            "p",
+        ),
         bins: int = 100,
-        bin_ranges: Literal["same"] | tuple[float] | list[tuple[float]] | None = None,
+        bin_ranges: (
+            Literal["unit_same"]
+            | tuple[float, float]
+            | Sequence[tuple[float, float]]
+            | None
+        ) = None,
         plot_1d_kws: dict | None = None,
         plot_2d_kws: dict | None = None,
-        axs: list[plt.Axes] | None = None,
+        axs: np.ndarray | None = None,
     ) -> tuple[plt.Figure, np.ndarray]:
         """
         Plot of coordinates projected into 2D planes.
@@ -1502,7 +1517,7 @@ class ParticleBeam(Beam):
             `ParticleBeam.plot_1d_distribution` for plotting 1D histograms.
         :param plot_2d_kws: Additional keyword arguments to be passed to
             `ParticleBeam.plot_2d_distribution` for plotting 2D histograms.
-        :param axs: List of Matplotlib axes objects to use for plotting. If set to
+        :param axs: Array of Matplotlib axes objects to use for plotting. If set to
             `None`, a new figure is created. Must have the shape `(len(dimensions),
             len(dimensions))`.
         :return: Matplotlib figure and axes objects with the plot.
@@ -1528,34 +1543,42 @@ class ParticleBeam(Beam):
             .numpy()
         )
         if bin_ranges is None:
-            bin_ranges = [
+            resolved_bin_ranges = [
                 (
-                    full_tensor[i, :].min()
-                    - (full_tensor[i, :].max() - full_tensor[i, :].min()) / 10,
-                    full_tensor[i, :].max()
-                    + (full_tensor[i, :].max() - full_tensor[i, :].min()) / 10,
+                    float(
+                        full_tensor[i, :].min()
+                        - (full_tensor[i, :].max() - full_tensor[i, :].min()) / 10.0
+                    ),
+                    float(
+                        full_tensor[i, :].max()
+                        + (full_tensor[i, :].max() - full_tensor[i, :].min()) / 10.0
+                    ),
                 )
                 for i in range(full_tensor.shape[-2])
             ]
-        if bin_ranges == "unit_same":
+        elif isinstance(bin_ranges, str) and bin_ranges == "unit_same":
             spacial_idxs = [
                 i
                 for i, dimension in enumerate(dimensions)
                 if dimension in ["x", "y", "tau"]
             ]
             spacial_bin_range = (
-                full_tensor[spacial_idxs, :].min()
-                - (
+                float(
+                    full_tensor[spacial_idxs, :].min()
+                    - (
+                        full_tensor[spacial_idxs, :].max()
+                        - full_tensor[spacial_idxs, :].min()
+                    )
+                    / 10.0
+                ),
+                float(
                     full_tensor[spacial_idxs, :].max()
-                    - full_tensor[spacial_idxs, :].min()
-                )
-                / 10,
-                full_tensor[spacial_idxs, :].max()
-                + (
-                    full_tensor[spacial_idxs, :].max()
-                    - full_tensor[spacial_idxs, :].min()
-                )
-                / 10,
+                    + (
+                        full_tensor[spacial_idxs, :].max()
+                        - full_tensor[spacial_idxs, :].min()
+                    )
+                    / 10.0
+                ),
             )
             unitless_idxs = [
                 i
@@ -1563,18 +1586,22 @@ class ParticleBeam(Beam):
                 if dimension in ["px", "py", "p"]
             ]
             unitless_bin_range = (
-                full_tensor[unitless_idxs, :].min()
-                - (
+                float(
+                    full_tensor[unitless_idxs, :].min()
+                    - (
+                        full_tensor[unitless_idxs, :].max()
+                        - full_tensor[unitless_idxs, :].min()
+                    )
+                    / 10.0
+                ),
+                float(
                     full_tensor[unitless_idxs, :].max()
-                    - full_tensor[unitless_idxs, :].min()
-                )
-                / 10,
-                full_tensor[unitless_idxs, :].max()
-                + (
-                    full_tensor[unitless_idxs, :].max()
-                    - full_tensor[unitless_idxs, :].min()
-                )
-                / 10,
+                    + (
+                        full_tensor[unitless_idxs, :].max()
+                        - full_tensor[unitless_idxs, :].min()
+                    )
+                    / 10.0
+                ),
             )
             bin_range_dict = {
                 "x": spacial_bin_range,
@@ -1584,16 +1611,20 @@ class ParticleBeam(Beam):
                 "tau": spacial_bin_range,
                 "p": unitless_bin_range,
             }
-            bin_ranges = [bin_range_dict[dimension] for dimension in dimensions]
-        if np.asarray(bin_ranges).shape == (2,):
-            bin_ranges = [bin_ranges] * len(dimensions)
-        assert len(bin_ranges) == len(dimensions) and all(
-            len(e) == 2 for e in bin_ranges
-        )
+            resolved_bin_ranges = [bin_range_dict[d] for d in dimensions]
+        else:
+            bin_ranges_array = np.asarray(bin_ranges, dtype=float)
+            assert bin_ranges_array.shape in [(2,), (len(dimensions), 2)]
+            resolved_bin_ranges = [
+                (float(r[0]), float(r[1]))
+                for r in np.broadcast_to(bin_ranges_array, (len(dimensions), 2))
+            ]
 
         # Plot diagonal 1D histograms on the diagonal
         diagonal_axs = [axs[i, i] for i, _ in enumerate(dimensions)]
-        for dimension, bin_range, ax in zip(dimensions, bin_ranges, diagonal_axs):
+        for dimension, bin_range, ax in zip(
+            dimensions, resolved_bin_ranges, diagonal_axs
+        ):
             self.plot_1d_distribution(
                 dimension=dimension,
                 bins=bins,
@@ -1608,7 +1639,7 @@ class ParticleBeam(Beam):
                 x_dimension=dimensions[i],
                 y_dimension=dimensions[j],
                 bins=bins,
-                bin_ranges=(bin_ranges[i], bin_ranges[j]),
+                bin_ranges=(resolved_bin_ranges[i], resolved_bin_ranges[j]),
                 ax=axs[j, i],
                 **(plot_2d_kws or {}),
             )
@@ -1649,6 +1680,7 @@ class ParticleBeam(Beam):
         if ax is None:
             fig = plt.figure()
             ax = fig.add_subplot(projection="3d")
+        assert isinstance(ax, Axes3D)
 
         x = self.x.cpu().detach().numpy()
         tau = self.tau.cpu().detach().numpy()
@@ -1689,7 +1721,7 @@ class ParticleBeam(Beam):
         return self.survival_probabilities.sum(dim=-1)
 
     @property
-    def x(self) -> torch.Tensor | None:
+    def x(self) -> torch.Tensor:
         return self.particles[..., 0]
 
     @x.setter
@@ -1697,7 +1729,7 @@ class ParticleBeam(Beam):
         self.particles[..., 0] = value
 
     @property
-    def mu_x(self) -> torch.Tensor | None:
+    def mu_x(self) -> torch.Tensor:
         """
         Mean of the :math:`x` coordinates of the particles, weighted by their
         survival probability.
@@ -1707,7 +1739,7 @@ class ParticleBeam(Beam):
         ) / self.survival_probabilities.sum(dim=-1)
 
     @property
-    def sigma_x(self) -> torch.Tensor | None:
+    def sigma_x(self) -> torch.Tensor:
         """
         Standard deviation of the :math:`x` coordinates of the particles, weighted
         by their survival probability.
@@ -1717,7 +1749,7 @@ class ParticleBeam(Beam):
         )
 
     @property
-    def px(self) -> torch.Tensor | None:
+    def px(self) -> torch.Tensor:
         return self.particles[..., 1]
 
     @px.setter
@@ -1725,7 +1757,7 @@ class ParticleBeam(Beam):
         self.particles[..., 1] = value
 
     @property
-    def mu_px(self) -> torch.Tensor | None:
+    def mu_px(self) -> torch.Tensor:
         """
         Mean of the :math:`px` coordinates of the particles, weighted by their
         survival probability.
@@ -1735,7 +1767,7 @@ class ParticleBeam(Beam):
         ) / self.survival_probabilities.sum(dim=-1)
 
     @property
-    def sigma_px(self) -> torch.Tensor | None:
+    def sigma_px(self) -> torch.Tensor:
         """
         Standard deviation of the :math:`px` coordinates of the particles, weighted
         by their survival probability.
@@ -1745,7 +1777,7 @@ class ParticleBeam(Beam):
         )
 
     @property
-    def y(self) -> torch.Tensor | None:
+    def y(self) -> torch.Tensor:
         return self.particles[..., 2]
 
     @y.setter
@@ -1753,19 +1785,19 @@ class ParticleBeam(Beam):
         self.particles[..., 2] = value
 
     @property
-    def mu_y(self) -> float | None:
+    def mu_y(self) -> torch.Tensor:
         return (self.y * self.survival_probabilities).sum(
             dim=-1
         ) / self.survival_probabilities.sum(dim=-1)
 
     @property
-    def sigma_y(self) -> torch.Tensor | None:
+    def sigma_y(self) -> torch.Tensor:
         return unbiased_weighted_std(
             self.y, weights=self.survival_probabilities, dim=-1
         )
 
     @property
-    def py(self) -> torch.Tensor | None:
+    def py(self) -> torch.Tensor:
         return self.particles[..., 3]
 
     @py.setter
@@ -1773,19 +1805,19 @@ class ParticleBeam(Beam):
         self.particles[..., 3] = value
 
     @property
-    def mu_py(self) -> torch.Tensor | None:
+    def mu_py(self) -> torch.Tensor:
         return (self.py * self.survival_probabilities).sum(
             dim=-1
         ) / self.survival_probabilities.sum(dim=-1)
 
     @property
-    def sigma_py(self) -> torch.Tensor | None:
+    def sigma_py(self) -> torch.Tensor:
         return unbiased_weighted_std(
             self.py, weights=self.survival_probabilities, dim=-1
         )
 
     @property
-    def tau(self) -> torch.Tensor | None:
+    def tau(self) -> torch.Tensor:
         return self.particles[..., 4]
 
     @tau.setter
@@ -1793,19 +1825,19 @@ class ParticleBeam(Beam):
         self.particles[..., 4] = value
 
     @property
-    def mu_tau(self) -> torch.Tensor | None:
+    def mu_tau(self) -> torch.Tensor:
         return (self.tau * self.survival_probabilities).sum(
             dim=-1
         ) / self.survival_probabilities.sum(dim=-1)
 
     @property
-    def sigma_tau(self) -> torch.Tensor | None:
+    def sigma_tau(self) -> torch.Tensor:
         return unbiased_weighted_std(
             self.tau, weights=self.survival_probabilities, dim=-1
         )
 
     @property
-    def p(self) -> torch.Tensor | None:
+    def p(self) -> torch.Tensor:
         return self.particles[..., 5]
 
     @p.setter
@@ -1813,13 +1845,13 @@ class ParticleBeam(Beam):
         self.particles[..., 5] = value
 
     @property
-    def mu_p(self) -> torch.Tensor | None:
+    def mu_p(self) -> torch.Tensor:
         return (self.p * self.survival_probabilities).sum(
             dim=-1
         ) / self.survival_probabilities.sum(dim=-1)
 
     @property
-    def sigma_p(self) -> torch.Tensor | None:
+    def sigma_p(self) -> torch.Tensor:
         return unbiased_weighted_std(
             self.p, weights=self.survival_probabilities, dim=-1
         )
@@ -1963,7 +1995,7 @@ class ParticleBeam(Beam):
             "species",
         ]
 
-    def clone(self) -> "ParticleBeam":
+    def clone(self) -> Self:
         return self.__class__(
             particles=self.particles.clone(),
             energy=self.energy.clone(),
@@ -1973,7 +2005,7 @@ class ParticleBeam(Beam):
             species=self.species.clone(),
         )
 
-    def __getitem__(self, item: int | slice | torch.Tensor) -> "ParticleBeam":
+    def __getitem__(self, item: int | slice | torch.Tensor) -> Self:
         vector_shape = torch.broadcast_shapes(
             self.particles.shape[:-2],
             self.energy.shape,

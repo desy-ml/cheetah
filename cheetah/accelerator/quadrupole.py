@@ -47,6 +47,10 @@ class Quadrupole(Element):
 
     supported_tracking_methods = ["linear", "second_order", "bmad_standard"]
 
+    k1: torch.Tensor
+    tilt: torch.Tensor
+    misalignment: torch.Tensor
+
     def __init__(
         self,
         length: torch.Tensor,
@@ -159,7 +163,7 @@ class Quadrupole(Element):
                 "Replace them with 'linear' and 'bmad_standard', respectively."
             )
 
-    def _track_bmad_standard(self, incoming: ParticleBeam) -> ParticleBeam:
+    def _track_bmad_standard(self, incoming: Beam) -> ParticleBeam:
         """
         Track particles through the quadrupole element using the Bmad-Standard
         tracking method.
@@ -259,7 +263,9 @@ class Quadrupole(Element):
             for i in range(num_splits)
         ]
 
-    def merge(self, other: "Quadrupole") -> "Quadrupole | None":
+    def merge(self, other: Element) -> "Quadrupole | None":
+        if not isinstance(other, Quadrupole):
+            return None
         if not (
             self.tracking_method == other.tracking_method
             and self.misalignment.equal(other.misalignment)
@@ -282,7 +288,10 @@ class Quadrupole(Element):
         )
 
     def plot(
-        self, s: float, vector_idx: tuple | None = None, ax: plt.Axes | None = None
+        self,
+        s: torch.Tensor,
+        vector_idx: tuple | None = None,
+        ax: plt.Axes | None = None,
     ) -> plt.Axes:
         ax = ax or plt.subplot(111)
 
@@ -294,21 +303,30 @@ class Quadrupole(Element):
 
         plot_s = (
             s[squash_index_for_unavailable_dims(vector_idx, s.shape)]
-            if len(s.shape) > 0
+            if s.dim() > 0
             else s
         )
         plot_length = (
-            self.length[squash_index_for_unavailable_dims(vector_idx, s.shape)]
+            self.length[
+                squash_index_for_unavailable_dims(vector_idx, self.length.shape)
+            ]
             if len(self.length.shape) > 0
             else self.length
         )
 
-        alpha = 1 if self.is_active else 0.2
-        height = 0.8 * (plot_k1.sign() if self.is_active else 1)
+        alpha = 1.0 if self.is_active else 0.2
+        height = 0.8 * (plot_k1.sign().item() if self.is_active else 1.0)
         patch = Rectangle(
-            (plot_s, 0), plot_length, height, color="tab:red", alpha=alpha, zorder=2
+            (plot_s.item(), 0.0),
+            plot_length.item(),
+            height,
+            color="tab:red",
+            alpha=alpha,
+            zorder=2,
         )
         ax.add_patch(patch)
+
+        return ax
 
     def to_mesh(
         self,
@@ -328,16 +346,17 @@ class Quadrupole(Element):
         # NOTE: The quadrupole's tilt and misalignment have no effect on where the next
         # element is placed.
 
-        # Rotate according to tilt
-        rotation_matrix = trimesh.transformations.rotation_matrix(
-            -self.tilt.item(), [0, 0, 1], [0, 0, 0]
-        )
-        mesh.apply_transform(rotation_matrix)
+        if mesh is not None:
+            # Rotate according to tilt
+            rotation_matrix = trimesh.transformations.rotation_matrix(
+                -self.tilt.item(), [0, 0, 1], [0, 0, 0]
+            )
+            mesh.apply_transform(rotation_matrix)
 
-        # Apply misalignment in x and y directions
-        mesh.apply_translation(
-            [self.misalignment[0].item(), self.misalignment[1].item(), 0.0]
-        )
+            # Apply misalignment in x and y directions
+            mesh.apply_translation(
+                [self.misalignment[0].item(), self.misalignment[1].item(), 0.0]
+            )
 
         return mesh, output_transform
 

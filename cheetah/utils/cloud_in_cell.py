@@ -1,5 +1,6 @@
 import itertools
 import math
+from functools import reduce
 from typing import Sequence
 
 import torch
@@ -430,13 +431,13 @@ def _cloud_in_cell_nd(
     strides = [math.prod(histogram_shape[d + 1 :]) for d in range(num_hist_dims)]
 
     for corner in itertools.product([0, 1], repeat=num_hist_dims):
-        corner_idx = 0
+        corner_idx_terms: list[torch.Tensor] = []
         corner_weight = masked_charges.clone()
         for d in range(num_hist_dims):
             use_right = corner[d]
             idx = positions_in_bin_space_int_components_dims[d] + use_right
             clamped_corner_positions_d = idx.clamp(0, histogram_shape[d] - 1)
-            corner_idx = corner_idx + clamped_corner_positions_d * strides[d]
+            corner_idx_terms.append(clamped_corner_positions_d * strides[d])
 
             corner_mask_d = (idx >= 0) & (idx < histogram_shape[d])
             corner_weight_factor_d = (
@@ -446,6 +447,7 @@ def _cloud_in_cell_nd(
             ) * corner_mask_d
             corner_weight = corner_weight * corner_weight_factor_d
 
+        corner_idx = reduce(torch.add, corner_idx_terms)
         flat_charge_grid.scatter_add_(dim=-1, index=corner_idx, src=corner_weight)
 
     return flat_charge_grid
